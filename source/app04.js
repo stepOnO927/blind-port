@@ -79,19 +79,21 @@ if(!it||it.listed||isDisplayed(it))return;let from=screen==='inspect';let v=inco
 function command(raw){
 let [k,val]=raw.split(':'),i=+val,l=current(),it=G.stock.find(a=>a.uid===i);audio()
 if(revealFX){stopFX();return}
-if(peeking10&&k!=='endpeek10')return;if(k==='close'&&office().auction)return host10();if(k==='close'){if(G.end)result();else close();return}
-if(G.end&&!['restart','start','new','endless','export','import'].includes(k))return
+if(action11(k,i))return;
+if(peeking10&&k!=='endpeek10')return;if(k==='close'&&office().auction)return host10();if(k==='close'){if(G.end&&!homeOpen11)result();else close();return}
+if(G.end&&!homeOpen11&&!['restart','start','new','endless','export','import'].includes(k))return
 if(screen==='unseal'||unveiling)return
 if(screen==='bench'&&openedAt&&k!=='closeBox'&&!(k==='pullTab'&&performance.now()-openedAt>=650))return
 if(action10(k,i))return;if(G.bid&&k==='estate')return toast('请先完成当前竞拍');if(modal==='speaker'&&k==='settings')stopTalk();if(compareAction(k,i))return;if(voiceControl(k,i))return;if(coastAction(k,i))return;if(estateAction(k,i))return
 if(k==='memories')return memories()
-if(G.bid&&['home','gallery','stock','shop','estate'].includes(k))return toast('请先完成当前竞拍')
+if(G.bid&&['home','stock','shop','estate'].includes(k))return toast('请先完成当前竞拍')
 if(propAction(k,i)||bidAction(k,i))return
-if(k==='gallery')return gallery()
+if(k==='gallery')return openCatalog11()
+if(k==='edition'){edition07=i;showRank=showType=-1;modal='';return gallery()}
 if(k==='type'){showType=i;modal='';return gallery()}
 if(k==='rank'){showRank=i;modal='';return gallery()}
 if(k==='preview')return preview(i)
-if(k==='nextModel'){for(let j=1;j<=goods.length;j++){let a=(showIndex+j)%goods.length;if((showType<0||category(a)===showType)&&(showRank<0||goods[a][8]===showRank))return preview(a)}return}
+if(k==='nextModel'){for(let j=1;j<=goods.length;j++){let a=(showIndex+j)%goods.length;if(match11(a)&&inEdition07(a)&&(showType<0||category(a)===showType)&&(showRank<0||goods[a][8]===showRank))return preview(a)}return}
 if(k==='home'){if(screen==='inspect'||screen==='bench')goBack();else if(G.haul)toast('当前货柜卸完后返回拍卖场');else if(G.bid)toast('本场竞拍正在进行');return}
 if(k==='settings')return settings()
 if(k==='help')return help()
@@ -153,7 +155,7 @@ if(k==='straight'){targetQ.copy(relief(focus.kind));targetZoom=1}
 dirty=true}}
 document.addEventListener('click',e=>{let a=e.target.closest('[data-a]');if(a&&!a.disabled)command(a.dataset.a);else if(e.target===$('cover'))command('close')})
 document.addEventListener('pointerover',e=>{let a=e.target.closest('button');if(!a||!a.dataset.a?.startsWith('pack:'))return;let b=front().find(x=>x.num===Number(a.dataset.a.split(':')[1]));if(b)hint(b)})
-$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();if(!confirm('用第 '+d.day+' 天的存档替换当前进度？'))return;G=upgrade(d);save();activate(true);if(office().auction)host10();toast('存档已恢复')}catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
+$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();if(!confirm('用第 '+d.day+' 天的存档替换当前进度？'))return;G=upgrade(d);pause11=G.bid?.remaining11??null;thaw11();homeLeave11();save();activate(true);if(office().auction)host10();toast('存档已恢复')}catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
 function underMouse(x,y){
 let is=screen==='bench',list=is?tray:facePile
 ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),is?dcam:cam);let a=ray.intersectObjects(list,true).find(v=>v.object.material.map!==shadowTex)
@@ -161,14 +163,14 @@ if(!a)return null;let p=a.object;while(p&&!list.includes(p))p=p.parent;return p}
 function hint(b){let e=$('floating');if(e)e.textContent=b?'#'+pad(b.num)+'　'+(b.cover?'揭开防尘布':b.kind==='loose'?goods[b.items[0].kind][0]:packNames[b.kind])+(clearAbove(b)?'':' · 先取上层'):''}
 function dist(){let [a,b]=drag.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 function magnify(k){targetZoom=clamp(targetZoom*k,.54,2.85);dirty=true}
-canvas.onpointerdown=e=>{if(revealFX){stopFX();return}if((peeking10||G.bid?.state==='view10')&&!modal){canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,{x:e.clientX,y:e.clientY});return}if(e.button!==0||modal||G.bid||estateOpen||screen==='bench'&&openedAt)return;audio()
+canvas.onpointerdown=e=>{if(revealFX){stopFX();return}if((peeking10||G.bid?.state==='view10'&&screen!=='inspect')&&!modal){canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,{x:e.clientX,y:e.clientY});return}if(e.button!==0||modal||(G.bid&&screen!=='inspect')||estateOpen||screen==='bench'&&openedAt)return;audio()
 if(screen==='bench'&&slot.secret)return command('pullTab')
 if(screen==='hold'&&current().resold)return
 if(screen==='hold'||screen==='bench'){let p=underMouse(e.clientX,e.clientY);if(!p)return;if(screen==='hold')openPack(p.userData.pack);else inspect(slot.items.find(a=>a.uid===p.userData.uid),'bench');return}
 if(screen==='sealed'){reveal();return}
 if(!['yard','inspect'].includes(screen))return
 canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,{x:e.clientX,y:e.clientY});if(drag.size===2)pinch=dist();canvas.style.cursor='grabbing'}
-canvas.onpointermove=e=>{if((peeking10||G.bid?.state==='view10')&&drag.has(e.pointerId)){let old=drag.get(e.pointerId);pan10=clamp(pan10+(e.clientX-old.x)*.006,-1,1);lift10=clamp(lift10+(e.clientY-old.y)*.006,-1,1);drag.set(e.pointerId,{x:e.clientX,y:e.clientY});dirty=true;return}if(modal||G.bid||estateOpen)return;let x=e.clientX,y=e.clientY
+canvas.onpointermove=e=>{if((peeking10||G.bid?.state==='view10'&&screen!=='inspect')&&drag.has(e.pointerId)){let old=drag.get(e.pointerId);pan10=clamp(pan10+(e.clientX-old.x)*.006,-1,1);lift10=clamp(lift10+(e.clientY-old.y)*.006,-1,1);drag.set(e.pointerId,{x:e.clientX,y:e.clientY});dirty=true;return}if(modal||G.bid&&screen!=='inspect'||estateOpen)return;let x=e.clientX,y=e.clientY
 if(screen==='hold'&&current().resold)return
 if(screen==='hold'||screen==='bench'){let p=underMouse(x,y);for(let [el,q] of pins)el.classList.toggle('hit',q===p);hint(p?.userData.pack);canvas.style.cursor=p?'pointer':'default';return}
 if(!drag.has(e.pointerId))return
@@ -178,7 +180,7 @@ else if(screen==='inspect'){if(drag.size===1)targetQ.premultiply(e.shiftKey?Q(0,
 dirty=true}
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{drag.delete(e.pointerId);if(!drag.size)canvas.style.cursor=screen==='inspect'?'grab':'default'}
 canvas.onwheel=e=>{if(screen==='inspect'&&!modal){e.preventDefault();magnify(Math.exp(-clamp(e.deltaY,-300,300)*.0016))}}
-window.onkeydown=e=>{if(estateOpen)return;if(e.key==='Escape'&&peeking10)return command('endpeek10');if(revealFX&&['Escape',' '].includes(e.key)){stopFX();return}if(e.key==='Escape'){if(modal)command('close');else if(['inspect','bench'].includes(screen))goBack()}if(!modal&&screen==='inspect'&&e.key.toLowerCase()==='r')command('straight')}
+window.onkeydown=e=>{if(estateOpen)return;if(e.key==='Escape'&&homeOpen11&&!modal)return resume11();if(e.key==='Escape'&&peeking10)return command('endpeek10');if(revealFX&&['Escape',' '].includes(e.key)){stopFX();return}if(e.key==='Escape'){if(modal)command('close');else if(['inspect','bench'].includes(screen))goBack()}if(!modal&&screen==='inspect'&&e.key.toLowerCase()==='r')command('straight')}
 function viewItem(ms,dt){
 let c=1-Math.exp(-dt*(drag.size?46:17)),s=smooth((ms-openedAt)/480)
 turn.quaternion.slerp(targetQ,c);zoom=lerp(zoom,targetZoom,c);let half=5.5*Math.tan(eye.fov*PI/360),wide=W/H
@@ -192,7 +194,7 @@ focus.seen=true;save();drawHUD();fx(782,782,.19,.063);fx(1174,1174,.46,.045,.103
 dirty=!!revealFX||ms<modelMove||s<1||Math.abs(zoom-targetZoom)>.0001||turn.quaternion.angleTo(targetQ)>.0001}
 let last=0
 function frame(ms){requestAnimationFrame(frame);let dt=clamp((ms-last)*.001,.001,.1);last=ms
-if(comparing){renderPair();return}if(portMode){renderCoast(ms);return}if(estateOpen){roomTick(ms);return}if(unveiling)pull(ms);if(!modal)auctionFrame(ms);else if(G.bid)eventClock+=dt*1000
+if(comparing){renderPair();return}if(portMode){renderCoast(ms);return}if(estateOpen){roomTick(ms);return}if(unveiling)pull(ms);if(homeOpen11){dockFrame11(ms);return} if(!modal&&!(G.bid&&screen==='inspect'))auctionFrame(ms);else if(G.bid)eventClock+=dt*1000
 if(screen==='unseal'){let t=clamp((ms-animStart)/2120);doorsAt(t);layout(t);if(t===1){screen='hold';if(!current().resold&&!content(current()).length)talkNow(sayAt(current(),5),5);drawHUD()}}
 if(screen==='bench'&&openedAt){let t=clamp((ms-openedAt)/984);dirty=true
 if(t>.56&&document.body.classList.contains('unpacking')){
@@ -202,5 +204,5 @@ if(!dirty&&!(screen==='inspect'&&moving06.length&&!modal&&ms-tick06>88))return
 if(screen==='inspect')viewItem(ms,dt)
 else{if(screen==='bench')animateLid(openedAt?clamp((ms-openedAt)/984):1);source();dirty=false}}
 window.onresize=adjust
-adjust();activate(true);if(office().auction)host10();save();source();$('loading').hidden=true;requestAnimationFrame(frame)
+adjust();activate(true);source();menu11();$('loading').hidden=true;requestAnimationFrame(frame)
 

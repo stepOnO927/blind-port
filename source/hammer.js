@@ -1,4 +1,5 @@
 function reports(l){if(l.rule==='blind')return [];if(l.rule==='bulk'||l.link)return safeReports(l)
+
 let a=content(l).filter(x=>!x.document),n=a.length,c=[],p=l.pack,values=a.map(intrinsic),min=n?Math.min(...values):0,max=n?Math.max(...values):0,total=sum(a,intrinsic),heavy=Math.max(0,...a.map(it=>goods[it.kind][9])),best=Math.max(0,...a.map(tierOf))
 let top=a.slice().sort((a,b)=>goods[b.kind][3]-goods[a.kind][3])[0]
 let add=(key,label,info,rank=0,kind='',estimate=0,sector=-1)=>c.push({key,label,info:String(info),rank,kind,estimate,sector})
@@ -45,51 +46,66 @@ add('both','全开三秒','看清了再决定',4,'open')
 add('light','工作灯巡检','沿着光束看',2,'torch')
 add('scan','透视扫描','侧面成像',3,'xray')
 add('kit','附原装配件',count(it=>(it.kit&2)>0)+' 件',1)
-return c.filter(q=>!['total','mean','max','cheap','risk','purchase','peak','brand','receipt','legend','cheapCount','thousand','customs','fake','good','worst','damage','pristine'].includes(q.key)&&!q.key.startsWith('cat'))}
+return c}
 function clue(l,b){
-if(l.rule==='blind')return {key:'blind'+b.round,label:'全盲拍',info:'密封，无附加提示',rank:0};let r=rng(G.key^Math.imul(l.id,97)^Math.imul(b.round,896359)),free=reports(l).filter(x=>!b.clues.some(y=>x.key===y.key))
-let k=r(),tier=k<.395?0:k<.695?1:k<.88?2:k<.978?3:4
-let pick=free.filter(x=>x.rank===tier)
-let visual=free.filter(x=>x.kind)
-let q=one(r,b.round===1&&visual.length?visual.filter(x=>x.kind==='slit'||x.kind==='torch'||x.kind==='half'):b.round%4===0&&visual.length?visual:pick.length?pick:free)
-if(!q)q={key:'margin'+b.round,label:'本轮信息',info:'公开记录已读完，下轮不再验货。',rank:0}
-return q}
+if(l.rule==='blind')return {key:'blind'+b.round,label:'全盲拍',info:'密封，无附加提示',rank:0}
+if(l.id===27&&l.link&&b.round===1&&l.pack.some(p=>p.items.some(t=>goods[t.kind][0]==='三脚架'))){
+ let sample=goods.findIndex(g=>g[0]==='三脚架')
+ return {key:'stand11',label:'外侧散件',info:'发现三脚架一件',sample,sector:category(sample),rank:1,kind:''}}
+
+let r=rng(G.key^Math.imul(l.id,97)^Math.imul(b.round,896359)),free=reports(l).filter(x=>!b.clues.some(y=>x.key===y.key))
+
+let from=keys=>one(r,free.filter(x=>keys.includes(x.key)))
+let q
+if(b.probe!=null&&!b.spentProbe&&b.leader===-1){
+ let wish=[['max','mean','thousand','cheap'],['risk','fake','damage','worst'],['both','scan','inspect','detail']][b.probe]
+ q=wish.map(k=>free.find(x=>x.key===k)).find(Boolean)
+ if(q){b.spentProbe=true;q={...q,ordered:true}}
+ delete b.probe
+}
+if(!q&&b.round===1)q=from(['one','light','half'])
+if(!q&&b.round===2)q=from(['load','cheap','damage','thousand','legend','cat'+l.origin,'wet','hidden'])
+if(!q&&b.round%4===0)q=from(['brand','inspect','scan','detail','customs','both'])
+if(!q&&b.round%3===0)q=from(['max','fake','risk','receipt','pristine','peak','load','thousand','cheapCount','mean','damage'])
+if(!q)q=one(r,free.filter(x=>x.key!=='total'||b.round>8))
+if(!q)q=free[0]||{key:'margin'+b.round,label:'查验完毕',info:'本轮没有额外资料',rank:0}
+return {...(l.link||l.rule==='bulk'?q:visible07(l,q)),ordered:!!q.ordered}
+}
 function nextBid(l,b=G.bid){let n=b.price;if(l.rule==='buck'&&n>0)return n+Math.max(50,Math.round(l.anchor/300)*25,Math.round(n*.105/50)*50);return !n?l.start:n+Math.max(n>=10000?500:n>=3500?250:n>=1000?100:50,Math.round(n*.066/50)*50)}
 function beginBid(){
 let l=current();if(G.haul||l.status||G.bid||G.cash<(l.rule==='dutch'?1:l.start)+freightFee(l))return
 G.bid={index:l.i,price:0,leader:-2,log:[],round:0,clues:[],state:'intro',part:0,leadLine:'',passed:false}}
-function appraisal(l,b,a){return caps10(l,b,a)}
-function appraisal06(l,b,a){
-let a0=profiles[a.j],vip=l.vip,match=a0[1]===l.origin,noise=(a.temper-.5)*(vip?.23:.86)
-let base=l.start*(vip?3.95:3.82),guess=base*(1+noise),bad=0,signal=0
-for(let q of b.clues){
-if(q.estimate>0){let v=q.estimate*(q.key==='max'?1.24:1);guess=lerp(guess,Math.max(q.key==='total'||q.key==='mean'?0:guess*.65,v),vip?.76:.49)}
-if(q.estimate<0||q.key==='fake'&&parseInt(q.info)||q.key==='wet'&&l.wet||q.key==='damage'&&parseInt(q.info)>2)bad+=vip?.32:.18
-if(q.sector===a0[1])signal+=.139
-if(q.key==='load'&&parseInt(q.info)===0||q.key==='both'&&!l.pack.length)return 0
-if(q.key==='both'||q.key==='scan'){let v=l.pack.find(o=>o.kind==='loose');if(v&&!v.cover&&v.items[0])guess=Math.max(guess,goods[v.items[0].kind][3]*(vip?.88:.64))}}
-let maxBid=Math.min(a.budget,guess*(vip?.764:.643)*a0[2]*(match?1.127:1)*(1+Math.min(.334,signal))*Math.max(.35,1-bad))
-if(a.j===7&&b.leader===-1)maxBid*=1.11
-if(a.j===6&&b.clues.some(q=>q.rank>2))maxBid*=1.17
-
-return Math.round(maxBid/50)*50}
 function raiseTo(l,b,by,n){
 b.price=n;b.leader=by;b.round++
 let q=clue(l,b);q.bid=n;q.by=by;b.clues.push(q);b.log.unshift([by<0?'你':agents[by][0],n]);b.leadLine=sayAt(l,n>l.start*5?4:by<0&&n-(b.log[1]?.[1]||l.start)>450?1:b.round>4?2:3)
+let shifts=reactions07(l,b)
+q.reactions=shifts.map(v=>v.state)
+let move=shifts.find(v=>v.state==='撤牌')||shifts.find(v=>v.up)
+if(move)b.leadLine=agents[move.j][0]+(move.up?'看起来动心了。':'把牌放下了。')
 bidActivities(l,b,by,n);b.state='clue';b.part=0}
 function actorBid(l,b,watch=false){
 let next=nextBid(l,b)
 let opts=l.rivals.filter(a=>a.j!==b.leader).map(a=>({...a,limit:appraisal(l,b,a)})).filter(a=>a.limit>=next)
 if(!opts.length){if(b.leader===-1){b.state='hammer';return}if(watch||b.passed){finishBid(false);return}b.state='ready';return}
-let r=rng(l.id*517+b.round*1701+G.key),a=b.leader===-1&&opts.some(o=>trader(o.j).heat)?opts.sort((x,y)=>trader(y.j).heat-trader(x.j).heat)[0]:one(r,opts)
-let jump=(l.vip&&a.limit>next*1.75||a.j===1)&&r()<.47
-raiseTo(l,b,a.j,Math.min(a.limit,next+(jump?Math.ceil(next*.104/50)*50:0)))}
+let r=rng(l.id*517+b.round*1701+G.key)
+let ranked=opts.map(a=>({...a,drive:Math.log(a.limit/next)*.66+a.temper*.19+(b.leader===-1?trader(a.j).heat*.21:0)+r()*(l.vip?.45:.91)})).sort((a,c)=>c.drive-a.drive)
+let a=ranked[0],surplus=a.limit/next-1,demand=opts.length
+let hot=surplus>[0,1.68,1.05,.8,.54][level11(l)]&&demand>=2
+let jump=hot?Math.min(.42,surplus*.098)+.04:r()<a.temper*.39&&surplus>.26?.118:0
+let ask=Math.min(a.limit,next+Math.floor(next*jump*[0,.58,.88,1,1.3][level11(l)]/25)*25)
+raiseTo(l,b,a.j,ask)}
 function stepBid(k){
 let b=G.bid,l=current();if(!b||b.passed)return false
 if(k==='skipIntro'&&b.state==='intro'){prepare10(l,b);return true}
 if(k==='next'&&b.state==='clue'){if(b.leader===-1)actorBid(l,b);else b.state='ready';return true}
 if(b.state!=='ready')return false
-if(k==='pass'){b.passed=true;for(let i=0;G.bid&&i<160;i++)actorBid(l,b,true);if(G.bid)finishBid(false);return true}
+if(k==='pass'){
+ if(b.leader===-1)return false
+ b.passed=true;l.leftAt=b.round
+ // Settle opponents' bids using the same public reports. Every raise costs
+ // at least $50 and no rival can spend past their fixed budget.
+ while(G.bid===b){actorBid(l,b,true);if(G.bid===b&&b.state!=='clue'){finishBid(false);break}}
+ return true}
 if(k==='watch'){actorBid(l,b,true);return true}
 let n=nextBid(l,b),cap=G.cash-freightFee(l),amt=k==='max'?cap:k==='jump'?n+Math.max(500,Math.round(n*.23/50)*50):n
 if(amt>cap||amt<n)return false
@@ -107,8 +123,9 @@ let paid=b.price+freightFee(l);G.cash-=paid;G.haul={index:l.i,opened:false};G.bo
 G.shards++;for(let [n,k] of [[2,3],[4,6],[7,7]])if(G.shards>=n&&!G.unlock.includes(k)){G.unlock.push(k);entry('解锁传奇货柜 · '+myths[k][0])}
 let top=l.rivals.slice().sort((a,c)=>appraisal(l,b,c)-appraisal(l,b,a))[0];l.buyer=top.j
 l.buyback=Math.max(1,Math.round(Math.min(top.budget,Math.max(l.start*.21,appraisal(l,b,top)*(.81+top.temper*.59)))/10)*10)
+G.book[0].buyback=l.buyback
 entry('拍得 #'+l.id+' · '+money(paid))
-}else{trace(l,b.leader>=0?b.leader:l.rivals[0].j);entry('#'+l.id+' · '+l.winner+' '+money(b.price))}lastHammer10(win,l,b)}
+}else{trace(l,b.leader>=0?b.leader:l.rivals[0].j);entry('#'+l.id+' · '+l.winner+' '+money(b.price))}lastHammer10(win,l,b);record11(l,b,win)}
 function resale(){
 let l=current(),h=G.haul;if(!h||h.opened||!l.buyback||l.resold)return
 if(!traderBuys(l.buyer,l,l.buyback))return;l.resold=true;G.cash+=l.buyback;G.stats[1]+=l.buyback;G.book[0].gross+=l.buyback;G.rep++

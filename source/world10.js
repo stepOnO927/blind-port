@@ -53,6 +53,7 @@ function buildArc(l,file,r){
  if(u===1&&!file.split){it.base10=Math.round(a[8]*.74);it.complete=true}
  if(u===2&&!file.split){it.base10=Math.round(a[7][2]*.36);it.spare=true}
  if(u===1&&file.split)it.missing=true
+ if(file.id===1&&u===1&&k===117)it.starter17=true
  if(u===1&&k===281)it.sign='亲笔签名'
  l.port=a[2];l.start=Math.round(a[6][u]*(.87+r()*.32)/5)*5
  l.fee=[78,468,172][u];l.anchor=l.start;l.origin=category(k)
@@ -63,14 +64,20 @@ function buildArc(l,file,r){
  b.cover=loose&&file.route===0
  l.weight=Math.round(goods[k][9]+(loose?0:12));l.code=file.tag
  l.cat=goods[k][4];l.insured=l.start*4
+ if(u===0&&file.id===1){
+  let kind=goods.findIndex(g=>g[0]==='三脚架'),tripod=newCargo(l,kind,1,71,1,9)
+  let [x,y,z]=dimensions[kind];l.weight+=Math.ceil(goods[kind][9]);l.rows=2
+  lotPack(l,tripod,1,0,0,0,.116,-d-.65-z/2,x,y,z,'loose')
+ }
+ l.cat=goods[k][4];l.insured=l.start*4
 }
 function buildBulk(l,r,D){
- let k=one(r,[350,350,350,9,9,9,69,192,192,3,304,313,44]),n=k===69||k===192?6:k===9?2:k===304?8:k===313?3:1
+ let k=one(r,[600,600,600,9,9,9,69,192,192,3,304,313,44]),n=k===69||k===192?6:k===9?2:k===304?8:k===313?3:1
  // Standard overpacks. The customs manifest deliberately omits product data.
  l.rule='bulk';l.originText=D.day===1?0:Math.floor(r()*4);l.pack=[];l.rows=6;l.size=0;l.L=5.89;l.H=2.34;l.myth=-1;l.origin=-1;l.cat=-1;l.wet=r()<.27
  l.start=390+Math.floor(r()*14)*53;l.anchor=l.start;l.fee=390;l.insured=18000
  let hp=l.wet?22+Math.floor(r()*24):55+Math.floor(r()*43),q=k===3&&r()<.38?0:1+(r()>.64?1:0)
- let rate=({350:.39,9:.94,69:.68,192:.62,3:.62,304:.65,313:.89,44:.84})[k]
+ let rate=({600:.39,9:.94,69:.68,192:.62,3:.62,304:.65,313:.89,44:.84})[k]
  for(let row=0;row<6;row++)for(let c=0;c<2;c++)for(let y=0;y<2;y++){
  let it=newCargo(l,k,n,hp,q,l.pack.length+1);it.bulk=rate
  lotPack(l,it,row,c,y,(c-.5)*1.124,.116+y*1.045,-.625-row*.94,1.09,1.017,.902,'paper')}
@@ -123,35 +130,3 @@ function safeReports(l){
  if(l.link)a.push(['mark','封号',l.code],['slit','开启门缝','只看前排','slit'],['torch','工作灯','留意轮廓','torch'])
  return a.map(([key,label,info,kind=''])=>({key,label,info,kind,rank:kind?2:0,estimate:0,sector:-1}))
 }
-function caps10(l,b,a){
- let j=a.j,t=trader(j),n=l.anchor||l.start,match=l.rule!=='bulk'&&l.rule!=='blind'&&profiles[j][1]===l.origin
- let v=n*(1.26+a.temper*.86)*(match?1.19:1)*profiles[j][2]
- if(!l.link&&!['bulk','blind'].includes(l.rule)){
- let alter={...l,start:n},s=appraisal06(alter,b,a)
- v=(.6*v+.4*s)
- if(l.rule==='sea')v*=.85
- if(l.rule==='club')v*=1.22
- }
- if(l.rule==='bulk'&&j===1)v*=1.25
- if(l.rule==='bulk'&&b.clues.some(x=>x.key==='wet')&&l.wet)v*=.74
- if(l.link&&l.link.slot===1){
- let file=office().files.find(x=>x.id===l.link.id)
- if(file?.owners[0]===j)v*=file.split?.52:1.55
- }
- let publicView=b.clues.some(q=>['both','scan','half','one','light'].includes(q.key))||l.inspected
- if(publicView&&!['bulk','blind'].includes(l.rule)){
- let visible=l.pack.find(x=>x.kind==='loose'&&!x.cover)?.items[0]
- if(visible?.kind===dealers[j][3])v*=j===4?1.85:1.36
- if(j===6)v*=1.21
- if(j===2&&visible&&cars.has(visible.kind))v*=visible.hp>65?1.21:.74
- }
- if([0,8].includes(j)&&l.wet&&b.clues.some(q=>q.key==='wet'))v*=.61
- if(j===7)v*=1.27
- if(j===4&&!match)v*=.86
- if(j===5&&match)v*=1.20
- if(j===3&&l.link?.route===2||j===10&&l.link?.route===1||j===9&&l.origin===7||j===11&&match)v*=1.22
- if(t.heat&&b.leader===-1)v*=1+t.heat*(j===5?.126:.082)
- let cap=Math.min(t.cash-freightFee(l),a.budget)
- return t.owned?0:Math.max(0,Math.min(cap,Math.round(v/25)*25))
-}
-

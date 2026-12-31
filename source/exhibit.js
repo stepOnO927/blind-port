@@ -58,7 +58,7 @@ if(!force){it.revealed=true;save()}
 let d=tierOf(it),s=durations[d],f=document.createElement('div')
 revealFX={rank:d,secs:s};fxClock=performance.now()
 f.className='full cinema grade'+d;f.id='cinema';f.style.cssText='--shine:'+gradeInk[d]+';--sec:'+s+'s'
-f.innerHTML=`<div class="dimFX"></div><div class="beamFX"></div><div class="revealText"><b>${grades[d].toUpperCase()}　·　${zhRank[d]}</b>${d>=4?'<h2>'+realName(it)+'</h2>'+ (d===7?'<small>No. 001 / 001　'+goods[it.kind][1]+'</small>　':'')+money(it.base10??goods[it.kind][3]):''}</div><button data-a="skipFX" class="little">跳过　›</button><div class="clockFX"></div>`
+f.innerHTML=`<div class="dimFX"></div><div class="beamFX"></div><div class="revealText"><b>${grades[d].toUpperCase()}　·　${zhRank[d]}</b>${d>=4?'<h2>'+realName(it)+'</h2>'+ (d===7?'<small>No. 001 / 001　'+goods[it.kind][1]+'</small>　':'')+money(it.base10??goods[it.kind][3]):''}${force?'':open07(it)}</div><button data-a="skipFX" class="little">跳过　›</button><div class="clockFX"></div>`
 $('cinema')?.remove();document.body.appendChild(f);document.body.classList.add('revealFX')
 fx(d===7?563:3420-d*353,86,.126+d*.085,.118,.01,true)
 if(d>0)fx(710+d*318,1800+d*123,.14+d*.088,.048,d===7?2:.081)
@@ -68,7 +68,7 @@ dirty=true}
 function extraHUD(it){
 let src=parentView,stored=src==='stock',demo=src==='catalog',nested=trail.length
 let j=joints.map((o,k)=>btn('joint:'+k,(o.userData.open?'合':'开')+o.userData.joint.name,'little')).join('')
-let actions=`<div class="subinspect">${demo?btn("compare:"+it.kind,"同类对照","little"):""}${it.child?btn('dive',it.kind===113?'检查前备箱 →':cars.has(it.kind)&&it.kind!==117?'检查后备箱 →':it.child.document?'查看底层 →':'打开内层 →','primary'):''}${nested?btn('upLayer','上层 · '+(nested+1)+'/5','little'):''}${j}${btn('archive','档案','little') }${btn('replay','重播','little')}</div>`
+let actions=`<div class="subinspect">${specialButton07(it)}${demo&&!G.bid?btn("compare:"+it.kind,"同类对照","little"):""}${it.child?btn('dive',it.kind===113?'检查前备箱 →':cars.has(it.kind)&&it.kind!==117?'检查后备箱 →':it.child.document?'查看底层 →':'打开内层 →','primary'):''}${nested?btn('upLayer','上层 · '+(nested+1)+'/5','little'):''}${j}${btn('archive','档案','little') }${btn('replay','重播','little')}</div>`
 return focusHUD(it).replace('<div class="tool">',actions+'<div class="tool">').replace('收进仓库',nested||it.child?'整组入库':'收进仓库').replace('<h1>'+goods[it.kind][0],'<h1>'+realName(it)).replace(goods[it.kind][1],it.document?'随实物入库 · 全套加成 60%':goods[it.kind][1])}
 function dossier(it){
 let i=it.kind,d=it.from||G.archive[i]?.from,l=G.lots.find(l=>l.id===it.lot),a=G.owners[i]
@@ -79,6 +79,7 @@ dialog('unique','ARCHIVES   /   WORLD REGISTER','孤品追踪',arr.map(i=>{let a
 return '<div class="box"><div class="bar"><img class="thumb" src="'+thumbnails[i]+'"><b>'+goods[i][0]+'<br><small>'+(a?(a.j<0?'自己持有':agents[a.j][0]+' 持有'):'尚未登记')+'</small></b>'+btn('preview:'+i,'查看','little')+'</div>'+(a?line('首次登记',ports[a.port][0]+' · 第 '+a.first+' 天 · '+money(a.price)):'')+(ask?(isSale?btn('private:'+i,done?'当日专场已结束':'进入私人拍卖 · '+money(Math.floor(a.ask*.70))+' 起','wide',done||!!G.bid):btn('buyUnique:'+i,'向藏家洽购 '+money(ask),'wide',ask>G.cash||G.stock.length>=capacity()||G.bid)):'')+'</div>'}).join(''))}
 function askPrice(a){return Math.ceil(a.ask)}
 function propAction(k,i){
+if(specialtyAction07(k))return true
 if(k==='joint'){jumpJoint(i);return true}
 if(k==='archive'){dossier(focus?.document?trail.at(-1)||focus:focus);return true}
 if(k==='unique'){uniquePanel();return true}

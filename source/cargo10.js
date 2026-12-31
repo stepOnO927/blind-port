@@ -15,6 +15,6 @@ function porcelain10(){
  for(let s of [-1,1]){cyl(p,nickel,.094*s,.412,-.116,.018,.053);cyl(p,brass,.115*s,.161,-.118,.01,.026)}
  return p}
 goods.push(['陶瓷马桶','STANDARD · 低水箱',.755,58,3,porcelain10,'釉面厂标','背面',0,34])
-sections[8].push(350)
-dimensions.push(itemModel(350).userData.dim)
+sections[8].push(600);sectionIndex[600]=8
+dimensions.push(itemModel(600).userData.dim)
 

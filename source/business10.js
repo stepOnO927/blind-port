@@ -1,4 +1,4 @@
-const collections10=[['远洋导航',[4,108,235]],['午夜录音室',[16,259,260]],['车房旧物',[96,117,266]],['私人画廊',[310,234,248]],['横滨夜市',[9,69,350]],['水下勘探',[105,184,250]]]
+const collections10=[['远洋导航',[4,108,235]],['午夜录音室',[16,259,260]],['车房旧物',[96,117,266]],['私人画廊',[310,234,248]],['横滨夜市',[9,69,600]],['水下勘探',[105,184,250]]]
 function grade10(it){return !it.q?'仿制品':it.swapped?'真表 · 后配机芯':it.sign||(it.history?'有来源记录 · ':'')+quality[it.q]+(it.hp<45?' · 重损':'')+(it.kit===7?' · 原装全套':'')}
 function lab10(it){
  let w=isWatch10(it),check=it.seen||it.cert,lock=isDisplayed(it)||it.listed,price=certCost(it)

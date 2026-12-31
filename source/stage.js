@@ -141,7 +141,7 @@ let cut=['open','slit','half','torch'].includes(peekKind),intro=b.state==='intro
 if(cut){stack();bay.visible=true}
 let spot=['item','unbox','detail'].includes(peekKind)
 if(spot){
-let box=peekKind==='unbox'?l.pack.find(x=>x.kind!=='loose'&&x.items.length):null,ar=content(l),it=box?box.items[0]:ar[l.slip%ar.length]
+let box=peekKind==='unbox'?l.pack.find(x=>x.kind!=='loose'&&x.items.length):null,ar=content(l).filter(it=>!it.document),it=box?box.items[0]:ar[l.slip%ar.length]
 let m=actual(it);m.scale.multiplyScalar((peekKind==='detail'?2.09:.885)/goods[it.kind][2]);previewBay.add(m)
 if(box){let a=freightPack(box,true);a.p.scale.setScalar(1/box.w);a.p.position.y=-box.h/box.w-.281;for(let [o,sign,idx] of a.lids)o.rotation[['x','y','z'][idx]]=-sign*1.986;previewBay.add(a.p)}
 previewBay.position.set(-.163,1.426,1.612)}

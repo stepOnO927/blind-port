@@ -4,7 +4,7 @@ function action10(k,i){
  if(k==='peek10'&&!b&&!G.haul&&l.rule!=='blind'&&l.rule!=='peek'){close();peeking10=true;pan10=lift10=0;drag.clear();drawHUD();dirty=true;return true}
  if(k==='endpeek10'){endView10();return true}
  if(b){
-  if(['hub10','stock','gallery','shop','estate','go10','file10'].includes(k)){toast('先完成本次竞拍');return true}
+  if(['hub10','stock','shop','estate','go10','file10'].includes(k)){toast('先完成本次竞拍');return true}
   if(b.state==='sealed10'&&['seal10','leave10'].includes(k)){
    let n=k==='leave10'?0:Number($('envelope10').value),win=b.envelopes[0]
    if(k!=='leave10'&&(!Number.isSafeInteger(n)||n<l.start||n>G.cash-freightFee(l))){toast('请输入底价与可用余额之间的整数');return true}
