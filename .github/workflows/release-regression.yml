@@ -12,9 +12,34 @@ permissions:
 
 jobs:
   regression:
-    name: Blind Port release regression
+    name: Build, site and auction simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild, compare site bytes and simulate auctions
+        run: npm test
+
+  browser:
+    needs: regression
+    name: Chromium / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ui, career, legacy]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      BP_QA_SOFTWARE: '1'
     defaults:
       run:
         working-directory: source
@@ -28,24 +53,20 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Rebuild, compare site bytes and simulate auctions
-        run: npm test
-      - name: Install pinned Playwright and Chromium
-        id: browser
+      - name: Build the tested HTML and install pinned Chromium
         run: |
+          node release.cjs
           npm ci --ignore-scripts --no-audit --no-fund
           ./node_modules/.bin/playwright install --with-deps --no-shell chromium
-          echo "CHROME_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
-      - name: Check 601 models, live bidding, saves and career scenarios
-        run: npm run test:browser
-      - name: Check original 0.7 and 1.0 saves, certificates and model parity
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: npm run test:legacy
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Run ${{ matrix.suite }} regression
+        run: npm run test:${{ matrix.suite }}
       - name: Save browser diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-diagnostics-${{ github.run_attempt }}
+          name: browser-diagnostics-${{ matrix.suite }}-${{ github.run_attempt }}
           path: |
             source/work/*.jpg
             source/work/*-test.json

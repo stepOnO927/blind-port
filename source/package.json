@@ -3,8 +3,10 @@
   "private": true,
   "scripts": {
     "test": "node release.cjs && node verify-release.cjs && node sim11.cjs",
-    "test:browser": "node test-atelier.cjs && node qa11.cjs && node qa10.cjs story && node qa10.cjs rivals && node qa10.cjs market && node qa10.cjs career",
-    "test:legacy": "node test-legacy.cjs"
+    "test:browser": "npm run test:ui && npm run test:career",
+    "test:legacy": "node test-legacy.cjs",
+    "test:ui": "node test-atelier.cjs && node qa11.cjs",
+    "test:career": "node qa10.cjs story && node qa10.cjs rivals && node qa10.cjs market && node qa10.cjs career"
   },
   "devDependencies": {
     "playwright": "1.62.1"

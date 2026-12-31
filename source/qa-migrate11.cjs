@@ -1,3 +1,4 @@
+const qaPage = require('./qa-page.cjs')
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright')
 const uri=n=>require('node:url').pathToFileURL(require('node:path').resolve(n)).href
 ;(async()=>{
@@ -5,7 +6,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:
 try{
 for(let [version,old] of [[7,process.env.V07],[10,process.env.V10]]){
  assert(fs.existsSync(old),'Set V07 and V10 to the matching archived offline HTML files.')
- let p=await browser.newPage({viewport:{width:1280,height:780}}),errors=[]
+ let p=await qaPage(browser,{width:1280,height:780}),errors=[]
  p.on('pageerror',x=>errors.push(x.message));p.on('dialog',d=>d.accept())
  const c=k=>p.locator('[data-a="'+k+'"]:visible').last().click()
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('blind.port.career.v5')))

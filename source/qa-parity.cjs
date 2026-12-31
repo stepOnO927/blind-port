@@ -1,10 +1,11 @@
+const qaPage = require('./qa-page.cjs')
 // Compare the original and current game engines in isolated pages. Never ship these hooks.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright')
 async function catalog(browser,file){
  const src=fs.readFileSync(file,'utf8'),cut=src.lastIndexOf('})()</script>')
  assert(cut>0)
  const html=src.slice(0,cut)+ 'window.inspectCatalog=('+probe.toString()+');'+src.slice(cut)
- let p=await browser.newPage({viewport:{width:960,height:600}}),errors=[]
+ let p=await qaPage(browser,{width:960,height:600}),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  try{
   await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:html}))

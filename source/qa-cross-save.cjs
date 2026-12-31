@@ -1,3 +1,4 @@
+const qaPage = require('./qa-page.cjs')
 // Separate contexts start with an actual 0.7 / 1.0 bid. No hooks in the released game.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 const {chromium}=require('playwright'),uri=f=>require('node:url').pathToFileURL(path.resolve(f)).href
@@ -14,8 +15,8 @@ async function upload(p,x){
 }
 async function suite(browser,version){
  const old=process.env[version],v7=version==='V07';assert(old,'Set V07 and V10 to the original 0.7 and 1.0 HTML files')
- const ctx=await browser.newContext({viewport:{width:1320,height:780}}),p=await ctx.newPage(),errors=[],prompts=[]
- p.setDefaultTimeout(12000)
+ const p=await qaPage(browser,{width:1320,height:780},12000),ctx=p.context(),errors=[],prompts=[]
+
  p.on('pageerror',e=>{errors.push(e.message); console.error(e.message)})
  p.on('dialog',d=>{prompts.push(d.message());return d.accept()})
  const el=buttons(p),click=async k=>{await el(k).click();assert.deepEqual(errors,[])},snap=async name=>p.screenshot({path:'work/'+version+'-'+name+'.jpg',quality:82})

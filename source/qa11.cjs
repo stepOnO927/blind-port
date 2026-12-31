@@ -1,10 +1,11 @@
+const qaPage = require('./qa-page.cjs')
 // Exercise the shipped HTML through the same controls a player uses.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs')
 fs.mkdirSync('work',{recursive:true});const target=process.argv[2]||require('url').pathToFileURL(path.resolve('outputs/Blind-Port-11.html')).href
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader','--no-first-run']})
-let p=await b.newPage({viewport:{width:1320,height:806}}),errors=[]
-p.setDefaultTimeout(25000)
+let p=await qaPage(b,{width:1320,height:806},25000),errors=[]
+
 p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
 p.on('dialog',d=>d.accept())
 const el=k=>p.locator('[data-a="'+k+'"]:visible').last()
