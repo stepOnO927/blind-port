@@ -1,13 +1,26 @@
-# 盲港 / Blind Port
+# 盲港 0.7 · HIGH STAKES
 
-一款可以在浏览器里玩的 3D 集装箱竞拍游戏。观察箱门、倾听拍卖师的线索，在对手举牌前决定自己的底价。
+这个分支保存《盲港》0.7 的可玩版本、源码和回归测试，当前主线请看 [main](https://github.com/stepOnO927/blind-port)。
 
-## 第一趟船
+## 直接玩
 
-热那亚的三个货柜来自同一支破产车队。先查第一柜留下的记录，再决定要不要把第二柜让给别人。在商会可以查看联单、来信和交手记录。
+下载 [index.html](https://github.com/stepOnO927/blind-port/raw/refs/heads/release/v0.7/index.html)，用支持 WebGL 2 的 Chrome 或 Edge 打开。全部模型、图鉴和渲染库已经打包，离线也能运行。切换文件或版本前，建议从游戏设置导出 JSON 存档。
 
-第四柜是一整批原封货。查验只公开外箱和受潮情况。运输、鉴定和仓储都会影响最后的盈亏。
+- 每柜可指定一次估价、验真或开门。退出后能看其他买家继续竞价的结果。
+- 进入图鉴，切换「新增 250」和「精修 50」，可旋转检查并对照模型。
+- 新档首日最高为传说。第二天起，日场和高端专场均有概率出现神话、圣遗物和孤品。
 
-## 存档
+## 从源码构建
 
-游戏在本地浏览器保存进度。更换设备、浏览器或网站前，请从设置导出 JSON，并在新位置导入。不要将私人存档提交到仓库。
+使用 Node.js 在仓库根目录执行以下命令。
+
+```sh
+node work/release.cjs
+node work/check-models.cjs
+node work/test-bidding.cjs
+node work/qa04.cjs
+```
+
+构建文件位于 `outputs/Blind-Port-07.html`。随附的 `index.html` 与标准离线版内容相同。浏览器测试另需 Playwright 和 Chrome。详见[开发与测试说明](work/README.md)。
+
+模型为程序化 3D，语音默认关闭，可启用系统朗读。本分支不包含专属声线录音。Three.js 的许可见 [work/LICENSE](work/LICENSE)。
