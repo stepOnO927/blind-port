@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ui, career, legacy]
+        suite: [ui, story, rivals, market, career, legacy]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -61,7 +61,11 @@ jobs:
           chrome=$(node -p "require('playwright').chromium.executablePath()")
           echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
       - name: Run ${{ matrix.suite }} regression
-        run: npm run test:${{ matrix.suite }}
+        run: |
+          case "${{ matrix.suite }}" in
+            ui|legacy) npm run test:${{ matrix.suite }} ;;
+            *) node qa10.cjs "${{ matrix.suite }}" ;;
+          esac
       - name: Save browser diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

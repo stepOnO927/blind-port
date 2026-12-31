@@ -22,7 +22,7 @@ async function suite(browser,version){
  const el=buttons(p),click=async k=>{await el(k).click();assert.deepEqual(errors,[])},snap=async name=>p.screenshot({path:'work/'+version+'-'+name+'.jpg',quality:82})
  try{
  await p.goto(uri(old),{timeout:85000})
- await click('bid');await click('skipIntro');await click('raise')
+ await click('bid');await qaPage.advanceTimed(p,'skipIntro','[data-a="raise"]');await click('raise')
  await click('settings');let initial=await download(p)
  assert.equal(initial.bid.round,1);assert.equal(initial.bid.state,'clue')
  console.log(version,'original bid',initial.bid.price,initial.bid.clues[0].key)

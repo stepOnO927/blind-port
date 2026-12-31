@@ -12,7 +12,8 @@ const uri=f=>require('node:url').pathToFileURL(path.resolve(f)).href
  fs.mkdirSync('work',{recursive:true})
  try{
  await p.goto(uri(process.env.V07),{timeout:90000})
- for(let k of ['bid','skipIntro','maxBid','max','next','unseal','batch','all','close','settings'])await c(k)
+ await c('bid');await qaPage.advanceTimed(p,'skipIntro','[data-a="maxBid"]')
+ for(let k of ['maxBid','max','next','unseal','batch','all','close','settings'])await c(k)
  const x=await download(),item=x.stock.find(u=>u.paper&&Number.isInteger(u.link))
  assert(item);assert.equal(item.paper.uid,item.link);assert.equal(item.uid,item.paper.certifies)
  console.log('0.7 original certificate',item.kind,item.link,x.stock.length,x.cash)
