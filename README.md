@@ -22,24 +22,28 @@
 
 1.1.1 把珠宝证书编号与联单信息分开记录，修复了旧存档打开仓库时报错或刷新后不能恢复进度的问题。旧版原档、1.1 已导出的进度和同一浏览器的自动进度都可以迁移。建议切换设备前另存一份 JSON。
 
-## 构建和回归测试
+## 构建和发布回归
 
-官网从 main 的 site 目录部署。游戏入口为 site/play.html，官网入口为 site/index.html。源码、Three.js 及其许可证在 source 目录。使用 Node.js，进入 source 目录后执行以下命令。构建无须下载依赖，浏览器测试需要 Playwright 和 Chrome，可设置 CHROME_PATH。
+[Release regression](https://github.com/stepOnO927/blind-port/actions/workflows/release-regression.yml) 在推送分支或标签、创建或更新 PR、发布 GitHub Release 时运行，也能在 Actions 页手动运行。工作流只有仓库读取权限，不会部署或修改官网。
+
+- 从源码重新构建离线版，逐字节比对 `site/play.html`，检查首页版本、游玩和下载入口、601 种货物标注。随后模拟竞拍，验证对手估价和 250 种扩展货物的生成。
+- 用 Chromium 检查 601 个模型、四档难度、顾问、图鉴、存读档、暗标和手机视口，再运行联单剧情、对手、市场和经营场景。模型检查和剧情场景的测试入口只加入内存副本。
+- 从历史提交自动读取 0.7 和 1.0 原版，核对 SHA-256，实际导出再导入存档。检查编号 350 冲突、嵌套物品、备份、竞拍续局、珠宝证书和模型一致性。旧版缺失或校验失败会直接报错。
+- 出错时查看失败步骤日志。浏览器已生成的截图和场景报告会作为 `browser-diagnostics` 附件保留 7 天。
+
+### 本地复现
+
+使用 Node.js 24 和包含完整历史的 Git 仓库，在 `source` 目录执行。构建和模拟不需要安装依赖。已有 Chrome 时可直接将 `CHROME_PATH` 设为可执行文件的完整路径，跳过浏览器安装和下面的环境变量设置。
 
 ```sh
-node release.cjs
-node sim11.cjs
-node test-atelier.cjs
-node qa11.cjs
-# 后四项需要将 V07 和 V10 分别设为两个原版离线 HTML 文件的路径
-node qa-migrate11.cjs
-node qa-cross-save.cjs
-node qa-certificate.cjs
-node qa-parity.cjs
-node qa10.cjs story
-node qa10.cjs rivals
-node qa10.cjs market
-node qa10.cjs career
+npm test
+npm ci --ignore-scripts
+npx playwright install --with-deps --no-shell chromium
+export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+npm run test:browser
+npm run test:legacy
 ```
 
-标准构建产物为 outputs/Blind-Port-11.html。验证后复制为网站的 play.html。qa11.cjs 也接受线上游戏 URL 作为参数。qa-migrate11.cjs 从 V07 和 V10 两个环境变量指定的原版 HTML 导出存档，再加入冲突编号的测试库存，核验导入后的归属。qa10.cjs 的四组测试在内存副本中设定可复现的场景，正式版没有测试入口。模型为程序化 3D，语音默认关闭，可使用系统中文朗读或载入本机录音。
+PowerShell 中可用 `$env:CHROME_PATH = node -p "require('playwright').chromium.executablePath()"`。浅克隆可先执行 `git fetch --unshallow`。源码包不含 Git 历史时，可把 `V07` 和 `V10` 设为对应原版 HTML 的路径，仍须通过相同校验。
+
+官网从 main 的 `site` 目录部署。要更新游戏，在 `source` 下运行 `node release.cjs`，检查 `outputs/Blind-Port-11.html`，确认后复制到 `../site/play.html`，同步更新首页再跑回归。可用 `node qa11.cjs https://blind-port.vercel.app/play.html` 单独复测线上版本。Three.js 及许可证位于 `source` 目录。语音默认关闭，可使用系统中文朗读或载入本机录音。

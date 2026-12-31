@@ -52,6 +52,10 @@ try{
  await finishRound(false)
  }
  assert.equal((await d()).history11.length,4);console.log('PASS four matches, roster, advisor gating, postmatch history')
+ // A random VIP reserve plus freight can exceed the starter budget.
+ // Use the public free-play option for the sealed-bid and mobile checks.
+ await click('menu11');await click('newGame11');await click('start:2');await click('new:2')
+ assert.equal((await d()).mode,2)
  await click('floor:1');await click('lot:8');await click('bid');await click('level11:2');await click('startRound11');await click('skipIntro')
  await p.locator('#envelope10').fill('12345');await click('gallery');await click('close')
  assert.equal(await p.locator('#envelope10').inputValue(),'12345')
