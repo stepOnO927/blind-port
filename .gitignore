@@ -1,0 +1,5 @@
+source/outputs/
+source/work/
+node_modules/
+.vercel/
+.DS_Store

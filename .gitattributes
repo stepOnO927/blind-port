@@ -1,0 +1,4 @@
+source/** -text
+site/play.html -text
+*.jpg binary
+*.zip binary
