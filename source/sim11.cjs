@@ -41,6 +41,31 @@ assert.equal(picked.key,['max','risk','both'][probe])
 b.clues.push(picked);b.round++;assert(!clue(auction,b).ordered)
 }
 
+// Regression: either outcome is legal immediately after the first offer.
+// Keep both branches covered even though the browser uses a fresh career.
+const firstOutcomes=new Set()
+for(let seed=1;seed<=50&&firstOutcomes.size<2;seed++){
+ G=fresh(seed,0);populate(G);G.revision11=2;selected11=1;startRound11();stepBid('skipIntro');stepBid('raise')
+ const initial=G.cash,price=G.bid.price,round=G.bid.round
+ stepBid('next')
+ const saved=JSON.parse(JSON.stringify(G))
+ assert(valid(saved))
+ G=upgrade(saved)
+ firstOutcomes.add(G.bid.state)
+ if(G.bid.state==='hammer'){
+  finishBid(true)
+  assert.equal(G.bid,null);assert.equal(G.haul.index,0);assert.equal(G.book.length,1)
+  assert.equal(G.book[0].deal,price);assert.equal(G.cash,initial-G.book[0].cost)
+ }else{
+  assert.equal(G.bid.state,'clue')
+  assert(G.bid.round>round&&G.bid.leader>=0);assert.equal(G.cash,initial)
+  assert.equal(G.haul,null);assert.equal(G.book.length,0)
+ }
+ assert(valid(JSON.parse(JSON.stringify(G))))
+}
+assert.deepEqual(firstOutcomes,new Set(['clue','hammer']))
+console.log('PASS both first-bid outcomes across save and reload')
+
 let kinds=new Set,done=0,totalBids=0
 for(let j=0;j<500;j++){
  G=fresh(j*5794373,2);G.day=j%31+1;populate(G)

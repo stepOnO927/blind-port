@@ -40,8 +40,36 @@ try{
  await click('lookup11:'+key);await click('preview:'+key);await click('flip');await snap('preview');await click('back');await click('close')
  assert.deepEqual((await d()).bid,s.bid);console.log('PASS 601, price advice, preview, resume in same round')
  await click('settings');await click('slots11');await click('writeSlot11:1');await snap('slots');await click('close')
- await click('next');await p.reload();await click('resume11');assert((await d()).bid.round>=1)
- await click('menu11');await click('slots11');await click('readSlot11:1');assert.deepEqual((await d()).bid,s.bid)
+ // A rival may counter or the player's first offer may buy the lot. Check
+ // the exact live state before advancing, then verify the resulting save.
+ await p.reload();await click('resume11')
+ assert.deepEqual((await d()).bid,s.bid)
+ await click('next')
+ const advanced=await d()
+ await p.reload();await click('resume11')
+ if(advanced.haul||advanced.bid?.state==='hammer'){
+  await el('unseal').waitFor()
+  const won=await d(),receipt=won.book[0]
+  assert.equal(won.bid,null)
+  assert.deepEqual(won.haul,{index:s.chosen,opened:false})
+  assert.equal(won.lots[s.chosen].status,1)
+  assert.equal(receipt.id,s.lots[s.chosen].id)
+  assert.equal(receipt.deal,s.bid.price)
+  assert.equal(won.cash,s.cash-receipt.cost)
+  assert.equal(won.book.length,s.book.length+1)
+  console.log('PASS first offer won, sealed lot and single charge after reload')
+ }else{
+  assert(advanced.bid.round>s.bid.round && advanced.bid.leader>=0)
+  const continued=await d()
+  assert.deepEqual(continued.bid,advanced.bid)
+  assert.equal(continued.cash,s.cash)
+  assert.equal(continued.haul,null)
+  console.log('PASS counterbid and balance after reload')
+ }
+ await click('menu11');await click('slots11');await click('readSlot11:1')
+ const restored=await d()
+ assert.deepEqual(restored.bid,s.bid);assert.deepEqual(restored.book,s.book)
+ assert.equal(restored.cash,s.cash);assert.equal(restored.haul,null)
  console.log('PASS autosave and manual in-auction restore')
  await finishRound(true)
  for(let [level,index] of [[2,1],[3,2],[4,3]]){
