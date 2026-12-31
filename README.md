@@ -1,5 +1,7 @@
 # 盲港 · BLIND PORT
 
+[官方网站](https://blind-port.vercel.app/) · [直接游玩](https://blind-port.vercel.app/play.html)
+
 单人 3D 集装箱竞拍游戏。带着 17,500 美元来到热那亚，调查货柜、参与拍卖、拆箱验货，也可以整柜转卖。所有金额和货物履历均为虚构设定。
 
 ![热那亚港的 027 号柜](site/assets/genova.jpg)
