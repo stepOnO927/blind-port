@@ -1,3 +1,4 @@
+const qaPage = require('./qa-page.cjs')
 // Browser regression. Only the test copy exposes save setup and read-only state inspection.
 const fs=require('node:fs'), assert=require('node:assert/strict'), {chromium}=require('playwright')
 const path=require('node:path'),url=require('node:url')
@@ -17,7 +18,7 @@ html=html.slice(0,insert)+`window.bp={
 };`+html.slice(insert)
 ;(async()=>{
 const chrome=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--no-first-run']})
-let p=await chrome.newPage({viewport:{width:1152,height:708}});p.setDefaultTimeout(35000)
+let p=await qaPage(chrome,{width:1152,height:708},35000)
 p.on('pageerror',e=>{errors.push(e.stack);console.log('ERROR '+e.stack)})
 let log=(s)=>{marks.push(s);console.log('OK',s)}
 let snap=async name=>{await p.screenshot({path:dir+name+'.jpg',quality:82,timeout:40000})}

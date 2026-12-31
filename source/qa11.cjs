@@ -1,10 +1,11 @@
+const qaPage = require('./qa-page.cjs')
 // Exercise the shipped HTML through the same controls a player uses.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path'),fs=require('fs')
 fs.mkdirSync('work',{recursive:true});const target=process.argv[2]||require('url').pathToFileURL(path.resolve('outputs/Blind-Port-11.html')).href
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader','--no-first-run']})
-let p=await b.newPage({viewport:{width:1320,height:806}}),errors=[]
-p.setDefaultTimeout(25000)
+let p=await qaPage(b,{width:1320,height:806},25000),errors=[]
+
 p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
 p.on('dialog',d=>d.accept())
 const el=k=>p.locator('[data-a="'+k+'"]:visible').last()
@@ -32,7 +33,7 @@ try{
  await click('gallery');assert.equal(await p.locator('[data-a^="preview:"]').count(),601)
  await p.locator('#query11').fill('陶瓷马桶');await click('search11');assert(await el('preview:600').isVisible())
  await click('preview:600');await click('flip');await click('back');await click('close')
- await click('bid');await snap('levels');await click('level11:1');await click('startRound11');await click('skipIntro')
+ await click('bid');await snap('levels');await click('level11:1');await click('startRound11');await qaPage.advanceTimed(p,'skipIntro','[data-a="raise"]')
  await click('raise');await snap('advice')
  let s=await d(),key=s.bid.clues[0].sample
  assert(key!=null);assert((await content()).includes('$64'));assert.equal(s.bid.level,1)
@@ -44,20 +45,24 @@ try{
  console.log('PASS autosave and manual in-auction restore')
  await finishRound(true)
  for(let [level,index] of [[2,1],[3,2],[4,3]]){
- await click('lot:'+index);await click('bid');await click('level11:'+level);await click('startRound11');await click('skipIntro')
- if(index===1){await click('gallery');await p.waitForTimeout(400);await click('close');await click('endpeek10')}
+ await click('lot:'+index);await click('bid');await click('level11:'+level);await click('startRound11');await qaPage.advanceTimed(p,'skipIntro',index===1?'[data-a="endpeek10"]':'[data-a="raise"]')
+ if(index===1){await click('gallery');await p.waitForTimeout(400);await click('close');await qaPage.advanceTimed(p,'endpeek10','[data-a="raise"]')}
  await click('raise')
  let g=await d();assert.equal(g.bid.level,level);assert.equal(await p.locator('.tip11').count(),level<=2?1:0)
  assert.equal(g.lots[index].rivals.length,level+1)
  await finishRound(false)
  }
  assert.equal((await d()).history11.length,4);console.log('PASS four matches, roster, advisor gating, postmatch history')
- await click('floor:1');await click('lot:8');await click('bid');await click('level11:2');await click('startRound11');await click('skipIntro')
+ // A random VIP reserve plus freight can exceed the starter budget.
+ // Use the public free-play option for the sealed-bid and mobile checks.
+ await click('menu11');await click('newGame11');await click('start:2');await click('new:2')
+ assert.equal((await d()).mode,2)
+ await click('floor:1');await click('lot:8');await click('bid');await click('level11:2');await click('startRound11');await qaPage.advanceTimed(p,'skipIntro','#envelope10')
  await p.locator('#envelope10').fill('12345');await click('gallery');await click('close')
  assert.equal(await p.locator('#envelope10').inputValue(),'12345')
  await click('leave10');await click('close')
  await click('menu11');await p.setViewportSize({width:390,height:844});await snap('phone')
- await click('resume11');await click('floor:0');await click('lot:5');await click('bid');await click('startRound11');await click('skipIntro');await click('raise');await snap('phoneClue')
+ await click('resume11');await click('floor:0');await click('lot:5');await click('bid');await click('startRound11');await qaPage.advanceTimed(p,'skipIntro','[data-a="raise"]');await click('raise');await snap('phoneClue')
  await click('gallery');await click('close');await click('next')
  assert.deepEqual(errors,[]);console.log('PASS phone, sealed draft, gallery, no JS errors')
 }catch(e){console.log(e.stack, (await content()).slice(-510));await snap('fail');process.exitCode=1}finally{await b.close()}

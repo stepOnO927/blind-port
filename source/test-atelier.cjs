@@ -1,3 +1,4 @@
+const qaPage = require('./qa-page.cjs')
 // Test hooks are injected into an in-memory copy only.
 const fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright'),assert=require('node:assert/strict')
 const file=path.resolve('outputs/Blind-Port-11.html')
@@ -49,7 +50,7 @@ window.runStudioAudit=()=>{
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
 try{
- const p=await b.newPage(),errors=[]
+ const p=await qaPage(b),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:html}))
  await p.goto('http://localhost/test')

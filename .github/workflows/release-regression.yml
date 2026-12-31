@@ -1,0 +1,78 @@
+name: Release regression
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Build, site and auction simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild, compare site bytes and simulate auctions
+        run: npm test
+
+  browser:
+    needs: regression
+    name: Chromium / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ui, story, rivals, market, career, legacy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BP_QA_SOFTWARE: '1'
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Both original games are in the merged history, including the 0.7 parent.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the tested HTML and install pinned Chromium
+        run: |
+          node release.cjs
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps --no-shell chromium
+          chrome=$(node -p "require('playwright').chromium.executablePath()")
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Run ${{ matrix.suite }} regression
+        run: |
+          case "${{ matrix.suite }}" in
+            ui|legacy) npm run test:${{ matrix.suite }} ;;
+            *) node qa10.cjs "${{ matrix.suite }}" ;;
+          esac
+      - name: Save browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-${{ matrix.suite }}-${{ github.run_attempt }}
+          path: |
+            source/work/*.jpg
+            source/work/*-test.json
+          if-no-files-found: ignore
+          retention-days: 7
