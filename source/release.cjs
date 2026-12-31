@@ -10,4 +10,4 @@ if(process.env.BP_DEBUG==='1'){fs.mkdirSync('work',{recursive:true});fs.writeFil
 let core=read('three.core.js').replace(/^export \{(.*)\};/m,'return {$1};'), mod=read('three.module.js').replace(/^import \{(.*)\} from .*$/m,'const {$1}=T;').replace(/^export .*from .*/m,'').replace(/^export \{(.*)\};/m,'Object.assign(T,{$1});')
 let code='/*\n'+read('LICENSE')+'\n*/\nconst T=(()=>{'+core+'})();\n(()=>{'+mod+'})();\n'+game;
 new Function(code)
-fs.writeFileSync('outputs/Blind-Port-11.html',read('layout.html').replace('0.3</title>','1.1 · 港口风云</title>').replace('</style>',read('style04.css')+read('compare.css')+read('live07.css')+read('port10.css')+read('menu11.css')+'</style>').replace('/*brief*/',()=>read("brief.md")).replace('/*code*/',()=>code.replace(/<\/script/gi,'<\\/script')));
+fs.writeFileSync('outputs/Blind-Port-11.html',read('layout.html').replace('0.3</title>','1.1.1 · 港口风云</title>').replace('</style>',read('style04.css')+read('compare.css')+read('live07.css')+read('port10.css')+read('menu11.css')+'</style>').replace('/*brief*/',()=>read("brief.md")).replace('/*code*/',()=>code.replace(/<\/script/gi,'<\\/script')));

@@ -12,6 +12,21 @@ const click=async k=>{await el(k).click();if(errors.length)throw Error(errors.jo
 const snap=async k=>{await p.waitForTimeout(340);await p.screenshot({path:'work/ui-'+k+'.jpg',quality:87})}
 const d=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('blind.port.career.v5')))
 const content=()=>p.locator('body').innerText()
+// A legal first bid can win immediately. Never try to pass after the hammer falls.
+async function finishRound(first){
+ await click('next')
+ const g=await d()
+ if(g.haul||g.bid?.state==='hammer'){
+  await click('unseal');await click('batch');await click('all')
+  assert.equal((await d()).haul,null)
+ }else{
+  if(g.bid?.state==='clue')await click('next')
+  await click('pass')
+  if(first)await click('rival07')
+ }
+ if(first)await snap('after')
+ await click('close')
+}
 try{
  await p.goto(target,{timeout:100000});await el('resume11').waitFor();await snap('home');await click('resume11')
  await click('gallery');assert.equal(await p.locator('[data-a^="preview:"]').count(),601)
@@ -27,16 +42,14 @@ try{
  await click('next');await p.reload();await click('resume11');assert((await d()).bid.round>=1)
  await click('menu11');await click('slots11');await click('readSlot11:1');assert.deepEqual((await d()).bid,s.bid)
  console.log('PASS autosave and manual in-auction restore')
- await click('next');if((await d()).bid?.state==='clue')await click('next')
- await click('pass');await click('rival07');await snap('after');await click('close')
+ await finishRound(true)
  for(let [level,index] of [[2,1],[3,2],[4,3]]){
  await click('lot:'+index);await click('bid');await click('level11:'+level);await click('startRound11');await click('skipIntro')
  if(index===1){await click('gallery');await p.waitForTimeout(400);await click('close');await click('endpeek10')}
  await click('raise')
  let g=await d();assert.equal(g.bid.level,level);assert.equal(await p.locator('.tip11').count(),level<=2?1:0)
  assert.equal(g.lots[index].rivals.length,level+1)
- await click('next');if((await d()).bid?.state==='clue')await click('next')
- await click('pass');await click('close')
+ await finishRound(false)
  }
  assert.equal((await d()).history11.length,4);console.log('PASS four matches, roster, advisor gating, postmatch history')
  await click('floor:1');await click('lot:8');await click('bid');await click('level11:2');await click('startRound11');await click('skipIntro')

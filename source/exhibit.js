@@ -1,7 +1,7 @@
 let openBands06=[],moving06=[],tick06=0,joints=[],trail=[],revealFX=null,fxClock=0,modelMove=0
 const durations=[.3,.5,.8,1.3,2.5,3.5,5,8]
 function isDisplayed(it){return G.exhibits.some(e=>e.uid===it.uid)}
-function realName(it){if(it.partName)return esc(it.partName);if(it.link)return it.link.slot===0?goods[it.kind][0]+' · '+it.shipTag:routes[it.link.route][5][it.link.slot]+(it.missing?' · 缺件':it.complete?' · 已齐套':it.spare?' · 备用':'');return it.document?'原装认证证书':goods[it.kind][0]}
+function realName(it){if(it.partName)return esc(it.partName);if(it.link&&routes[it.link.route])return it.link.slot===0?goods[it.kind][0]+' · '+it.shipTag:routes[it.link.route][5][it.link.slot]+(it.missing?' · 缺件':it.complete?' · 已齐套':it.spare?' · 备用':'');return it.document?'原装认证证书':goods[it.kind][0]}
 function inspectorMesh(it){
 let i=it.kind
 joints=[]

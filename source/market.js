@@ -56,7 +56,7 @@ let pool=[71,198,192,193,199,200,202,210,224,222,525,526,528,530,540,549].filter
 let jewel=one(r,pool.length?pool:[192,193,525,529])
 let pieces=[...(room||force?[18]:[]),219,jewel,282]
 if(!pieces.every(valid))return
-for(let k of pieces){let t=item(k);next.child=t;if(k===282){t.document=true;t.kit=0;t.q=2;next.link=t.uid;next.kit=3;t.certifies=next.uid;t.target=next.kind}next=t}
+for(let k of pieces){let t=item(k);next.child=t;if(k===282){t.document=true;t.kit=0;t.q=2;next.certificateUid=t.uid;next.kit=3;t.certifies=next.uid;t.target=next.kind}next=t}
 }
 function parcel(x,maxW,col,lower=false,secret=false,forceK=null){
 let top=!!lower,space=Math.min(L-depth-.076,top?lower.d-.018:.87)

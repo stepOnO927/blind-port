@@ -12,7 +12,7 @@ if(state.bid)Object.assign(state.bid,{state:state.bid.leader===-1?'hammer':'read
 for(let it of state.stock)state.archive[it.kind]??=it
 initPort(state);return state}
 function loadCareer(){for(let k of [saveKey,saveKey+'.backup','blind.port.career.v4','blind.port.career.v4.backup','blind.port.career.v3'])try{let d=JSON.parse(localStorage.getItem(k));if(valid(d))return upgrade(d)}catch{}let d=fresh();populate(d);return d}
-let G=loadCareer(),saved=true;initPort(G);G.revision11=1
+let G=loadCareer(),saved=true;initPort(G);G.revision11=2
 function save(){try{stamp11();let json=JSON.stringify(G);localStorage.setItem(saveKey,json);localStorage.setItem(saveKey+'.backup',json);saved=true}catch{saved=false;document.body?.classList.add('nosave11')}}
 function advance(){for(let l of G.lots)if(!l.status){l.final=l.start;trace(l,l.rivals[0].j);if(l.link)traderBuys(l.rivals[0].j,l,l.start)}
 advanceTrade();dayEnd()

@@ -26,7 +26,7 @@ function menu11(){
  homeOpen11=true;close();drag.clear();cast.visible=pedestal.visible=previewBay.visible=bay.visible=false;doorsAt(0);sweepLight.intensity=0
  document.body.classList.add('atHome11')
  let active=hasSave11(),l=current(),mark=header().match(/<svg[^]*?<\/svg>/)?.[0]||''
- launch11.innerHTML=`<div class="portBar11"><div>${mark}<b>BLIND PORT</b> <span> / 1.1</span></div><span class="portLight11">港口开放　·　${pad(ports.length)} 座港口</span></div>
+ launch11.innerHTML=`<div class="portBar11"><div>${mark}<b>BLIND PORT</b> <span> / 1.1.1</span></div><span class="portLight11">港口开放　·　${pad(ports.length)} 座港口</span></div>
  <section class="title11"><small>SEASON 01　 /　港口风云</small><h1>盲港</h1>
  <p>看一眼货柜，猜一个底价。<br>落槌前，你敢再跟一手吗？</p>
  <div class="play11">${btn('resume11',(active?'继续游戏':'进入拍卖场')+'<span>⟶</span>','primary heroBtn11')}
@@ -48,11 +48,13 @@ function resume11(){
 }
 function pickSave11(i){try{let d=JSON.parse(localStorage.getItem(saveKey+'.slot'+i));return valid(d)?d:null}catch{return null}}
 function slots11(){
- let body='<p class="muted">继续游戏会读取自动存档。手动存档可保留三个独立进度，换设备前请导出文件。</p>'
+ let body='<p class="muted">可导入 0.7 和 1.0 存档，自动识别旧版物品。换设备前请导出 JSON。</p>'
  for(let i=1;i<=3;i++){
   let x=pickSave11(i)
   body+='<div class="slot11"><div><small>存档 0'+i+'　'+(x?.savedAt?new Date(x.savedAt).toLocaleString('zh-CN'):'')+'</small><b>'+(x?note11(x):'空位')+'</b></div><div class="actions">'+btn('writeSlot11:'+i,x?'覆盖':'保存','little')+btn('readSlot11:'+i,'读取','primary little',!x)+'</div></div>'
  }
+ let backup=pickSave11(0)
+ if(backup)body+='<div class="slot11"><div><small>导入前备份</small><b>'+note11(backup)+'</b></div><div class="actions">'+btn('readSlot11:0','恢复','little')+'</div></div>'
  dialog('slots11','LOCAL　 /　'+(saved?'本机进度':'自动保存失败'),'存档管理',body+'<div class="actions">'+btn('export','导出当前进度')+btn('import','导入 JSON')+'</div>')
 }
 function chooseRound11(){
@@ -124,7 +126,7 @@ function action11(k,i){
   return true
  }
  if(k==='readSlot11'){
-  let x=pickSave11(i);if(x&&confirm('读取存档 0'+i+' 并替换当前自动进度？')){G=upgrade(x);pause11=G.bid?.remaining11??null;resume11();toast('已读档')}
+  let x=pickSave11(i);if(x&&confirm(i===0?'恢复导入前的进度并替换当前自动存档？':'读取存档 0'+i+' 并替换当前自动进度？')){G=upgrade(x);pause11=G.bid?.remaining11??null;resume11();toast('已读档')}
   return true
  }
  if(k==='level11'&&modal==='match11'&&i>=1&&i<=4){selected11=i;renderLevels11();return true}

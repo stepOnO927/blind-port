@@ -66,7 +66,7 @@ function nav10(on){
  return '<div class="tabs10">'+[['hub10','联单'],['roster10','对手'],['business10','经营'],['host10','拍卖行'],['ship10','整船']].map(([k,n])=>btn(k,n,'little '+(k===on?'active':''))).join('')+'</div>'
 }
 function filePanel(f=office().files[0]){
- if(!f)return dialog('hub10','TRADE HOUSE　/　1.1','商会',nav10('hub10')+'<p>旧航次仍在交割，下一天起发放联单。</p>')
+ if(!f)return dialog('hub10','TRADE HOUSE　/　1.1.1','商会',nav10('hub10')+'<p>旧航次仍在交割，下一天起发放联单。</p>')
  let d=office(),a=routes[f.route],today=f.id===G.day,mail=mail10(f),my=roleItem(f,1),part=roleItem(f,2)
  let panels=f.owners.map((j,i)=>{
  let l=G.lots[i],won=j===-1,done=j!==-2

@@ -28,7 +28,7 @@ function validate10(d){
  if(!d.lots.every(l=>(!l.rule||Object.hasOwn(contests,l.rule))&&(!l.link||x.files.some(a=>a.id===l.link.id&&a.route===l.link.route))&&l.rivals.length))return false
  if(d.bid?.state==='sealed10'&&!Array.isArray(d.bid.envelopes))return false
  if(x.auction&&(!Array.isArray(x.auction.log)||!Array.isArray(x.auction.offers)||x.sellOrder.some(id=>!d.stock.some(it=>it.uid===id))))return false
- return d.stock.every(it=>(!it.link||!!routes[it.link.route])&&(it.base10==null||Number.isSafeInteger(it.base10)&&it.base10>=0))
+ return d.stock.every(it=>(it.link==null||Number.isSafeInteger(it.link)&&d.revision11!==2||Number.isInteger(it.link.route)&&!!routes[it.link.route]&&[0,1,2].includes(it.link.slot))&&(it.base10==null||Number.isSafeInteger(it.base10)&&it.base10>=0))
 }
 function mailCount10(){return office().files.filter(f=>mail10(f)).length}
 function introReply10(l){

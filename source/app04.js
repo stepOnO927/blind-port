@@ -99,7 +99,7 @@ if(k==='settings')return settings()
 if(k==='help')return help()
 if(k==='sound'){sfx=!sfx;if(ac)ac[sfx?'resume':'suspend']();audio();fx(735,855,.142,.064);return settings()}
 if(k==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>toast('当前窗口不支持全屏'));close();return}
-if(k==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Blind-Port-Day-'+G.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);return}
+if(k==='export'){stamp11();let url=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Blind-Port-Day-'+G.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);return}
 if(k==='import')return $('importer').click()
 
 if(k==='endless'&&G.end!=='bankrupt'){G.end='';G.endless=true;G.initial=10000;G.mode=2;G.day++;populate(G);save();return activate(true)}
@@ -155,7 +155,28 @@ if(k==='straight'){targetQ.copy(relief(focus.kind));targetZoom=1}
 dirty=true}}
 document.addEventListener('click',e=>{let a=e.target.closest('[data-a]');if(a&&!a.disabled)command(a.dataset.a);else if(e.target===$('cover'))command('close')})
 document.addEventListener('pointerover',e=>{let a=e.target.closest('button');if(!a||!a.dataset.a?.startsWith('pack:'))return;let b=front().find(x=>x.num===Number(a.dataset.a.split(':')[1]));if(b)hint(b)})
-$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();if(!confirm('用第 '+d.day+' 天的存档替换当前进度？'))return;G=upgrade(d);pause11=G.bid?.remaining11??null;thaw11();homeLeave11();save();activate(true);if(office().auction)host10();toast('存档已恢复')}catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
+$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();
+ let edition=sourceEdition11(d),previous=G,paused=pause11,atHome=homeOpen11
+ let target=upgrade(d)
+ if(!valid(target))throw Error()
+ let replace=hasSave11()
+ let prompt='导入 '+edition+' 存档？\n'+note11(target)+'\n仓库 '+target.stock.length+' 批 · 图鉴 '+Object.keys(target.found).length+' 种'
+ if(replace)prompt+='\n当前进度会移至「导入前备份」，替换上一次备份。'
+ if(!confirm(prompt))return
+ if(replace){
+  try{
+   stamp11()
+   localStorage.setItem(saveKey+'.slot0',JSON.stringify(G))
+  }catch{toast('无法备份当前进度，导入已取消。请先导出存档并腾出空间。');return}
+ }
+ try{
+  G=target;pause11=G.bid?.remaining11??null;resume11()
+ }catch(err){
+  G=previous;pause11=paused;resume11();if(atHome)menu11()
+  throw err
+ }
+ toast(saved?'已恢复 '+edition+' 存档':'已载入，自动保存失败，请导出 JSON')
+ }catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
 function underMouse(x,y){
 let is=screen==='bench',list=is?tray:facePile
 ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),is?dcam:cam);let a=ray.intersectObjects(list,true).find(v=>v.object.material.map!==shadowTex)

@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>盲港｜BLIND PORT · 港口寻宝 · 1.1 · 港口风云</title>
-<!-- 盲港 1.1 · 港口风云
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>盲港｜BLIND PORT · 港口寻宝 · 1.1.1 · 港口风云</title>
+<!-- 盲港 1.1.1 · 港口风云
 离线单人 3D 集装箱拍卖游戏。金额、拍品履历、估价和保险规则均为游戏设定。
 拍品编号下方可进入港口全景。庄园中可自由布置、试摆和参观。图鉴支持全部藏品预览、同类对照、同步旋转及真实比例。
 切换新档会替换现有进度，请在设置中导出 JSON 备份。旧版存档也可从设置中导入。
@@ -80777,7 +80777,7 @@ let pool=[71,198,192,193,199,200,202,210,224,222,525,526,528,530,540,549].filter
 let jewel=one(r,pool.length?pool:[192,193,525,529])
 let pieces=[...(room||force?[18]:[]),219,jewel,282]
 if(!pieces.every(valid))return
-for(let k of pieces){let t=item(k);next.child=t;if(k===282){t.document=true;t.kit=0;t.q=2;next.link=t.uid;next.kit=3;t.certifies=next.uid;t.target=next.kind}next=t}
+for(let k of pieces){let t=item(k);next.child=t;if(k===282){t.document=true;t.kit=0;t.q=2;next.certificateUid=t.uid;next.kit=3;t.certifies=next.uid;t.target=next.kind}next=t}
 }
 function parcel(x,maxW,col,lower=false,secret=false,forceK=null){
 let top=!!lower,space=Math.min(L-depth-.076,top?lower.d-.018:.87)
@@ -81403,7 +81403,7 @@ function validate10(d){
  if(!d.lots.every(l=>(!l.rule||Object.hasOwn(contests,l.rule))&&(!l.link||x.files.some(a=>a.id===l.link.id&&a.route===l.link.route))&&l.rivals.length))return false
  if(d.bid?.state==='sealed10'&&!Array.isArray(d.bid.envelopes))return false
  if(x.auction&&(!Array.isArray(x.auction.log)||!Array.isArray(x.auction.offers)||x.sellOrder.some(id=>!d.stock.some(it=>it.uid===id))))return false
- return d.stock.every(it=>(!it.link||!!routes[it.link.route])&&(it.base10==null||Number.isSafeInteger(it.base10)&&it.base10>=0))
+ return d.stock.every(it=>(it.link==null||Number.isSafeInteger(it.link)&&d.revision11!==2||Number.isInteger(it.link.route)&&!!routes[it.link.route]&&[0,1,2].includes(it.link.slot))&&(it.base10==null||Number.isSafeInteger(it.base10)&&it.base10>=0))
 }
 function mailCount10(){return office().files.filter(f=>mail10(f)).length}
 function introReply10(l){
@@ -81415,23 +81415,35 @@ function introReply10(l){
 
 // A match is one lot. Trading staff, inventory and contracts live across matches.
 const difficulties11=['简单','中等','苦难','竞争']
+// 0.7 and 1.0 share v4. Only 1.0 predates revision11 AND has a trade office.
+function fromPort10(d){return !d.revision11&&!!d.port10}
+function sourceEdition11(d){
+ return d.revision11?'1.1 系列':fromPort10(d)?'1.0':d.v===4?'0.7 及早期兼容版':'早期版本'
+}
 function migrate11(d){
- if(!d.revision11&&d.port10){
-  function remap(o){
-   if(!o||typeof o!=='object')return
-   for(let [k,v] of Object.entries(o)){
-    if(v===350&&['kind','k','sample'].includes(k))o[k]=600
-    else remap(v)
-   }
+ const shift=fromPort10(d)
+ // Before 1.1.1 a numeric link was a certificate UID. Story links are objects.
+ // Visit unopened boxes, loose items, archives, exhibits and transaction details.
+ function visit(o){
+  if(!o||typeof o!=='object')return
+  if(Number.isSafeInteger(o.kind)&&Number.isSafeInteger(o.link)){
+   o.certificateUid=o.link
+   delete o.link
   }
-  remap(d)
-  for(let p of ['archive','found','owners'])if(d[p]?.[350]!=null){d[p][600]=d[p][350];delete d[p][350]}
+  for(let [k,v] of Object.entries(o)){
+   if(shift&&v===350&&['kind','k','sample','target'].includes(k))o[k]=600
+   else if(v&&typeof v==='object')visit(v)
+  }
  }
- d.revision11=1
+ if(d.revision11!==2)visit(d)
+ if(shift)for(let p of ['archive','found','owners'])if(d[p]?.[350]!=null){
+  d[p][600]=d[p][350];delete d[p][350]
+ }
+ d.revision11=2
  if(d.bid){d.bid.level??=2;d.lots[d.bid.index].difficulty??=d.bid.level}
 }
 function stamp11(){
- G.revision11=1;G.savedAt=Date.now()
+ G.revision11=2;G.savedAt=Date.now()
  if(G.bid?.state==='view10')G.bid.remaining11=pause11??Math.max(0,G.bid.until-Date.now())
 }
 function level11(l){return [1,2,3,4].includes(l.difficulty)?l.difficulty:2}
@@ -81507,7 +81519,7 @@ if(state.bid)Object.assign(state.bid,{state:state.bid.leader===-1?'hammer':'read
 for(let it of state.stock)state.archive[it.kind]??=it
 initPort(state);return state}
 function loadCareer(){for(let k of [saveKey,saveKey+'.backup','blind.port.career.v4','blind.port.career.v4.backup','blind.port.career.v3'])try{let d=JSON.parse(localStorage.getItem(k));if(valid(d))return upgrade(d)}catch{}let d=fresh();populate(d);return d}
-let G=loadCareer(),saved=true;initPort(G);G.revision11=1
+let G=loadCareer(),saved=true;initPort(G);G.revision11=2
 function save(){try{stamp11();let json=JSON.stringify(G);localStorage.setItem(saveKey,json);localStorage.setItem(saveKey+'.backup',json);saved=true}catch{saved=false;document.body?.classList.add('nosave11')}}
 function advance(){for(let l of G.lots)if(!l.status){l.final=l.start;trace(l,l.rivals[0].j);if(l.link)traderBuys(l.rivals[0].j,l,l.start)}
 advanceTrade();dayEnd()
@@ -81673,7 +81685,7 @@ const icons={market:'M3 21V9l3-6h12l3 6v12zM3 9h18M8 21V13h8v8M8 9l2-6M16 9l-2-6
 function ic(k){return `<svg viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`}
 function btn(k,s,cl='',lock=false){return `<button data-a="${k}" class="${cl}" ${lock?'disabled':''}>${s}</button>`}
 function line(a,b){return `<div class="line"><span>${a}</span><b>${b}</b></div>`}
-function header(){return `<header><div class="brand" data-a="menu11" role="button" tabindex="0" title="游戏主页"><svg viewBox="0 0 40 42"><path d="M2 11 20 2l18 9v20l-18 9-18-9ZM2 11l18 9 18-9M20 20v20M8 14v20m6-17v20m12-20v20m6-23v20M8 8l18 9m-12-12 18 9"/></svg><div>盲港<small>1.1  /  PORT</small></div></div><div class="nav">${btn('home',ic('dock')+(G.haul?'卸货区':'拍卖场'),'on')}${btn('hub10','商会'+(mailCount10()?' ✉':''),'guild10')}${btn('stock',ic('market')+'仓库')}${btn('gallery','图鉴','galleryHero')}${btn('estate','庄园')}${btn('book',ic('log')+'账本')}${btn('shop',ic('box')+'升级')}</div><div class="flex meta"><div class="day"><small>${modeNames[G.mode]}</small>DAY ${pad(G.day)}${G.endless?'':' / 30'}</div><div class="wallet"><small>可用资金</small>${money(G.cash)}</div>${btn('menu11','主页','little home11')}${btn('settings',ic('gear'),'square')}</div></header>`}
+function header(){return `<header><div class="brand" data-a="menu11" role="button" tabindex="0" title="游戏主页"><svg viewBox="0 0 40 42"><path d="M2 11 20 2l18 9v20l-18 9-18-9ZM2 11l18 9 18-9M20 20v20M8 14v20m6-17v20m12-20v20m6-23v20M8 8l18 9m-12-12 18 9"/></svg><div>盲港<small>1.1.1  /  PORT</small></div></div><div class="nav">${btn('home',ic('dock')+(G.haul?'卸货区':'拍卖场'),'on')}${btn('hub10','商会'+(mailCount10()?' ✉':''),'guild10')}${btn('stock',ic('market')+'仓库')}${btn('gallery','图鉴','galleryHero')}${btn('estate','庄园')}${btn('book',ic('log')+'账本')}${btn('shop',ic('box')+'升级')}</div><div class="flex meta"><div class="day"><small>${modeNames[G.mode]}</small>DAY ${pad(G.day)}${G.endless?'':' / 30'}</div><div class="wallet"><small>可用资金</small>${money(G.cash)}</div>${btn('menu11','主页','little home11')}${btn('settings',ic('gear'),'square')}</div></header>`}
 function miniature(l){return `<svg viewBox="0 0 55 28" style="width:44px;max-width:45%;stroke:#141d21;stroke-width:.85"><path fill="#${shades[l.color].toString(16).padStart(6,'0')}" d="M1 7 38 2 54 6 54 23 17 27 1 22Z"/><path d="M1 7 17 11 54 6M17 11V27M6 9v14m6-13v14" stroke="#ffffff88"/><path fill="#0003" d="M1 7 17 11v16L1 22z"/>${Array.from({length:8},(_,i)=>`<path stroke="#ffffff75" stroke-width="1.65" d="M${20+4.3*i} ${12-i*.58}v13"/>`).join('')}</svg>`}
 
 const packNames={paper:'封箱纸箱',wood:'木板货箱',case:'搭扣设备箱',loose:'散装货物'}
@@ -81704,7 +81716,7 @@ function esc(s){let e=document.createElement('span');e.textContent=String(s);ret
 const upgrades=[['物流车队','运费每级降低 16%'],['收购商人脉','每级提高 4.5% 报价'],['扩建仓库','每级增加 90 仓位，日租增加 $38']]
 function upCost(i){return [1200,1900,850][i]*(1+G.gear[i])}
 function shop(){dialog('shop','TERMINAL　/　设备与航线','经营升级',upgrades.map(([a,d],i)=>`<div class="box"><div class="bar"><b>${a}　Lv.${G.gear[i]}</b>${btn('up:'+i,G.gear[i]===3?'已满级':money(upCost(i)),'little',G.cash<upCost(i)||G.gear[i]>=3||!!G.bid)}</div><small>${d}</small></div>`).join('')+`<div class="hr"></div><h3>已清空 ${G.rep} 柜</h3><p class="muted">每清空两柜，在航线图点亮一个启运港。各港拍品均可参与。</p><div class="chips">${ports.map((a,i)=>'<span class="tag '+(i<2+Math.floor(G.rep/2)?'gold':'')+'">'+a[0]+(i>=2+Math.floor(G.rep/2)?' · '+(i-1)*2+' 柜':' ✓')+'</span>').join('')}</div>`)}
-function settings(){dialog('settings','BLIND PORT 1.1　/　港口风云','游戏与存档',`<div class="actions">${btn('menu11','返回主页')+btn('slots11','存档与读档','primary')}</div><div class="note">${modeNames[G.mode]} · 第 ${G.day} 天　·　${saved?'已自动保存在当前浏览器':'本地存档不可用，请导出备份'}</div><p>生涯目标为现金百万。挑战模式在第 30 天结算 $95,000。自由经营可直接体验高端局。金额为游戏设定。</p><p>点击最上层箱子，翻转物品找到标记可提高报价。也能快速整柜入库再逐件检查。租金每天 $145，超过 35 批后每批另收 $4。最后一天结束前记得出售库存。</p><div class="actions">${btn('sound','声音 '+(sfx?'开':'关'))}${btn('full','切换全屏')}${btn('help','操作说明')}${btn('voice','语音 '+(G.voice?'开':'关'))}</div><div class="actions">${btn('speaker','主持人声线 · '+voiceBites.size+' / 4 已载入','wide')}</div><div class="hr"></div><p class="muted">离线存档跟随浏览器及文件路径，移动文件或更换设备前请导出。</p><div class="actions">${btn('export','导出存档') }${btn('import','导入存档') }${btn('restart','新游戏','danger')}</div>`)}
+function settings(){dialog('settings','BLIND PORT 1.1.1　/　港口风云','游戏与存档',`<div class="actions">${btn('menu11','返回主页')+btn('slots11','存档与读档','primary')}</div><div class="note">${modeNames[G.mode]} · 第 ${G.day} 天　·　${saved?'已自动保存在当前浏览器':'本地存档不可用，请导出备份'}</div><p>生涯目标为现金百万。挑战模式在第 30 天结算 $95,000。自由经营可直接体验高端局。金额为游戏设定。</p><p>点击最上层箱子，翻转物品找到标记可提高报价。也能快速整柜入库再逐件检查。租金每天 $145，超过 35 批后每批另收 $4。最后一天结束前记得出售库存。</p><div class="actions">${btn('sound','声音 '+(sfx?'开':'关'))}${btn('full','切换全屏')}${btn('help','操作说明')}${btn('voice','语音 '+(G.voice?'开':'关'))}</div><div class="actions">${btn('speaker','主持人声线 · '+voiceBites.size+' / 4 已载入','wide')}</div><div class="hr"></div><p class="muted">离线存档跟随浏览器及文件路径，移动文件或更换设备前请导出。</p><div class="actions">${btn('export','导出存档') }${btn('import','导入存档') }${btn('restart','新游戏','danger')}</div>`)}
 function help(){dialog('help','FIELD GUIDE','操作说明',btn('rules','1.0 玩法与商会','wide primary')+'<p>码头 · 拖动画面改变视角。点击拍品编号下的港口按钮，可浏览十二座港口，浏览不会换掉拍品。调查仅针对当前拍品，付费项目不会重复扣款。跳价有风险，若对手不再跟价将自动成交。</p><p>货舱 · 点击包装或数字标记。先拿掉同列上方物件。拆开后点击里面的实物。整柜入库不需要等你拆完所有包装。</p><p>检查 · 鼠标拖动 / 单指旋转，Shift 拖动翻滚，滚轮 / 双指缩放，R 复位，Esc 返回。翻到标记一侧即可登记线索。</p><p>仓库 · 点击任何货物的「检查」可重新查看。先比较行情，出售后无法撤销。现金不足时可选择打工并进入次日。</p><p>庄园 · 进入展厅后选择自由布置，拖动展品，或点空白地面移动选中物品。Q / E 旋转，方向键微调，Ctrl + Z 撤销。挂墙后只能沿墙移动。试摆样品在离开展厅时归还。</p>'+btn('settings','返回设置'))}
 function dayDialog(){let c=daily()
 dialog('day','CLOSE OF BUSINESS　/　'+G.day,'结束第 '+G.day+' 天',line('剩余现金',money(G.cash))+line('仓租与保管费','− '+money(c))+line('库存现价 · 不自动计入目标',money(sum(G.stock,it=>offer(it))))+`<div class="note">${G.day===days&&!G.endless?'今天是最后结算日，目标只计算现金。':'未拍下的货柜会离港。明天会刷新行情与货柜。'}${G.cash<c?' 租金不足将自动折卖库存，仍不足会破产。':''}</div><div class="actions">${G.cash<4000?btn('work','打工 +$450 并结算'):''}${btn('tomorrow','直接结算','primary')}</div>`)}
@@ -82638,7 +82650,7 @@ document.addEventListener('pointerup',roomRelease,true);document.addEventListene
 let openBands06=[],moving06=[],tick06=0,joints=[],trail=[],revealFX=null,fxClock=0,modelMove=0
 const durations=[.3,.5,.8,1.3,2.5,3.5,5,8]
 function isDisplayed(it){return G.exhibits.some(e=>e.uid===it.uid)}
-function realName(it){if(it.partName)return esc(it.partName);if(it.link)return it.link.slot===0?goods[it.kind][0]+' · '+it.shipTag:routes[it.link.route][5][it.link.slot]+(it.missing?' · 缺件':it.complete?' · 已齐套':it.spare?' · 备用':'');return it.document?'原装认证证书':goods[it.kind][0]}
+function realName(it){if(it.partName)return esc(it.partName);if(it.link&&routes[it.link.route])return it.link.slot===0?goods[it.kind][0]+' · '+it.shipTag:routes[it.link.route][5][it.link.slot]+(it.missing?' · 缺件':it.complete?' · 已齐套':it.spare?' · 备用':'');return it.document?'原装认证证书':goods[it.kind][0]}
 function inspectorMesh(it){
 let i=it.kind
 joints=[]
@@ -83013,7 +83025,7 @@ function nav10(on){
  return '<div class="tabs10">'+[['hub10','联单'],['roster10','对手'],['business10','经营'],['host10','拍卖行'],['ship10','整船']].map(([k,n])=>btn(k,n,'little '+(k===on?'active':''))).join('')+'</div>'
 }
 function filePanel(f=office().files[0]){
- if(!f)return dialog('hub10','TRADE HOUSE　/　1.1','商会',nav10('hub10')+'<p>旧航次仍在交割，下一天起发放联单。</p>')
+ if(!f)return dialog('hub10','TRADE HOUSE　/　1.1.1','商会',nav10('hub10')+'<p>旧航次仍在交割，下一天起发放联单。</p>')
  let d=office(),a=routes[f.route],today=f.id===G.day,mail=mail10(f),my=roleItem(f,1),part=roleItem(f,2)
  let panels=f.owners.map((j,i)=>{
  let l=G.lots[i],won=j===-1,done=j!==-2
@@ -83196,7 +83208,7 @@ function menu11(){
  homeOpen11=true;close();drag.clear();cast.visible=pedestal.visible=previewBay.visible=bay.visible=false;doorsAt(0);sweepLight.intensity=0
  document.body.classList.add('atHome11')
  let active=hasSave11(),l=current(),mark=header().match(/<svg[^]*?<\/svg>/)?.[0]||''
- launch11.innerHTML=`<div class="portBar11"><div>${mark}<b>BLIND PORT</b> <span> / 1.1</span></div><span class="portLight11">港口开放　·　${pad(ports.length)} 座港口</span></div>
+ launch11.innerHTML=`<div class="portBar11"><div>${mark}<b>BLIND PORT</b> <span> / 1.1.1</span></div><span class="portLight11">港口开放　·　${pad(ports.length)} 座港口</span></div>
  <section class="title11"><small>SEASON 01　 /　港口风云</small><h1>盲港</h1>
  <p>看一眼货柜，猜一个底价。<br>落槌前，你敢再跟一手吗？</p>
  <div class="play11">${btn('resume11',(active?'继续游戏':'进入拍卖场')+'<span>⟶</span>','primary heroBtn11')}
@@ -83218,11 +83230,13 @@ function resume11(){
 }
 function pickSave11(i){try{let d=JSON.parse(localStorage.getItem(saveKey+'.slot'+i));return valid(d)?d:null}catch{return null}}
 function slots11(){
- let body='<p class="muted">继续游戏会读取自动存档。手动存档可保留三个独立进度，换设备前请导出文件。</p>'
+ let body='<p class="muted">可导入 0.7 和 1.0 存档，自动识别旧版物品。换设备前请导出 JSON。</p>'
  for(let i=1;i<=3;i++){
   let x=pickSave11(i)
   body+='<div class="slot11"><div><small>存档 0'+i+'　'+(x?.savedAt?new Date(x.savedAt).toLocaleString('zh-CN'):'')+'</small><b>'+(x?note11(x):'空位')+'</b></div><div class="actions">'+btn('writeSlot11:'+i,x?'覆盖':'保存','little')+btn('readSlot11:'+i,'读取','primary little',!x)+'</div></div>'
  }
+ let backup=pickSave11(0)
+ if(backup)body+='<div class="slot11"><div><small>导入前备份</small><b>'+note11(backup)+'</b></div><div class="actions">'+btn('readSlot11:0','恢复','little')+'</div></div>'
  dialog('slots11','LOCAL　 /　'+(saved?'本机进度':'自动保存失败'),'存档管理',body+'<div class="actions">'+btn('export','导出当前进度')+btn('import','导入 JSON')+'</div>')
 }
 function chooseRound11(){
@@ -83294,7 +83308,7 @@ function action11(k,i){
   return true
  }
  if(k==='readSlot11'){
-  let x=pickSave11(i);if(x&&confirm('读取存档 0'+i+' 并替换当前自动进度？')){G=upgrade(x);pause11=G.bid?.remaining11??null;resume11();toast('已读档')}
+  let x=pickSave11(i);if(x&&confirm(i===0?'恢复导入前的进度并替换当前自动存档？':'读取存档 0'+i+' 并替换当前自动进度？')){G=upgrade(x);pause11=G.bid?.remaining11??null;resume11();toast('已读档')}
   return true
  }
  if(k==='level11'&&modal==='match11'&&i>=1&&i<=4){selected11=i;renderLevels11();return true}
@@ -83407,7 +83421,7 @@ if(k==='settings')return settings()
 if(k==='help')return help()
 if(k==='sound'){sfx=!sfx;if(ac)ac[sfx?'resume':'suspend']();audio();fx(735,855,.142,.064);return settings()}
 if(k==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>toast('当前窗口不支持全屏'));close();return}
-if(k==='export'){let url=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Blind-Port-Day-'+G.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);return}
+if(k==='export'){stamp11();let url=URL.createObjectURL(new Blob([JSON.stringify(G)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Blind-Port-Day-'+G.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);return}
 if(k==='import')return $('importer').click()
 
 if(k==='endless'&&G.end!=='bankrupt'){G.end='';G.endless=true;G.initial=10000;G.mode=2;G.day++;populate(G);save();return activate(true)}
@@ -83463,7 +83477,28 @@ if(k==='straight'){targetQ.copy(relief(focus.kind));targetZoom=1}
 dirty=true}}
 document.addEventListener('click',e=>{let a=e.target.closest('[data-a]');if(a&&!a.disabled)command(a.dataset.a);else if(e.target===$('cover'))command('close')})
 document.addEventListener('pointerover',e=>{let a=e.target.closest('button');if(!a||!a.dataset.a?.startsWith('pack:'))return;let b=front().find(x=>x.num===Number(a.dataset.a.split(':')[1]));if(b)hint(b)})
-$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();if(!confirm('用第 '+d.day+' 天的存档替换当前进度？'))return;G=upgrade(d);pause11=G.bid?.remaining11??null;thaw11();homeLeave11();save();activate(true);if(office().auction)host10();toast('存档已恢复')}catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
+$('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let d=JSON.parse(await f.text());if(!valid(d)||JSON.stringify(d).includes('\\u003c')||JSON.stringify(d).match(/[<>]/)||!d.lots.every(a=>a.pack.length<=80&&a.rivals.every(y=>agents[y.j])&&a.checks.every(n=>Number.isInteger(n))&&ports[a.port]&&Number.isInteger(a.id)&&Number.isInteger(a.status))||d.bid?.log?.some(v=>typeof v[0]!=='string'))throw Error();
+ let edition=sourceEdition11(d),previous=G,paused=pause11,atHome=homeOpen11
+ let target=upgrade(d)
+ if(!valid(target))throw Error()
+ let replace=hasSave11()
+ let prompt='导入 '+edition+' 存档？\n'+note11(target)+'\n仓库 '+target.stock.length+' 批 · 图鉴 '+Object.keys(target.found).length+' 种'
+ if(replace)prompt+='\n当前进度会移至「导入前备份」，替换上一次备份。'
+ if(!confirm(prompt))return
+ if(replace){
+  try{
+   stamp11()
+   localStorage.setItem(saveKey+'.slot0',JSON.stringify(G))
+  }catch{toast('无法备份当前进度，导入已取消。请先导出存档并腾出空间。');return}
+ }
+ try{
+  G=target;pause11=G.bid?.remaining11??null;resume11()
+ }catch(err){
+  G=previous;pause11=paused;resume11();if(atHome)menu11()
+  throw err
+ }
+ toast(saved?'已恢复 '+edition+' 存档':'已载入，自动保存失败，请导出 JSON')
+ }catch{toast('存档格式不正确，未能恢复')}finally{e.target.value=''}}
 function underMouse(x,y){
 let is=screen==='bench',list=is?tray:facePile
 ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),is?dcam:cam);let a=ray.intersectObjects(list,true).find(v=>v.object.material.map!==shadowTex)

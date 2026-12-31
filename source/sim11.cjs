@@ -61,4 +61,13 @@ for(let j=0;j<500;j++){
  assert(valid(JSON.parse(JSON.stringify(G))))
 }
 console.log('PASS',done,'matches',totalBids,'raises',kinds.size,'item types in 5000 lots')
+const expansion=Array.from({length:250},(_,n)=>n+350)
+let generated=500
+while(generated<5000&&expansion.some(i=>!kinds.has(i))){
+ let j=generated++
+ G=fresh(j*5794373,2);G.day=j%31+1;populate(G)
+ for(const l of G.lots)for(const t of content(l))if(!t.document)kinds.add(t.kind)
+}
+assert.deepEqual(expansion.filter(i=>!kinds.has(i)),[])
+console.log('PASS all 250 additional items generated in',generated*10,'lots')
 `,require('assert'))

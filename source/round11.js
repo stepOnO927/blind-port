@@ -1,22 +1,34 @@
 // A match is one lot. Trading staff, inventory and contracts live across matches.
 const difficulties11=['简单','中等','苦难','竞争']
+// 0.7 and 1.0 share v4. Only 1.0 predates revision11 AND has a trade office.
+function fromPort10(d){return !d.revision11&&!!d.port10}
+function sourceEdition11(d){
+ return d.revision11?'1.1 系列':fromPort10(d)?'1.0':d.v===4?'0.7 及早期兼容版':'早期版本'
+}
 function migrate11(d){
- if(!d.revision11&&d.port10){
-  function remap(o){
-   if(!o||typeof o!=='object')return
-   for(let [k,v] of Object.entries(o)){
-    if(v===350&&['kind','k','sample'].includes(k))o[k]=600
-    else remap(v)
-   }
+ const shift=fromPort10(d)
+ // Before 1.1.1 a numeric link was a certificate UID. Story links are objects.
+ // Visit unopened boxes, loose items, archives, exhibits and transaction details.
+ function visit(o){
+  if(!o||typeof o!=='object')return
+  if(Number.isSafeInteger(o.kind)&&Number.isSafeInteger(o.link)){
+   o.certificateUid=o.link
+   delete o.link
   }
-  remap(d)
-  for(let p of ['archive','found','owners'])if(d[p]?.[350]!=null){d[p][600]=d[p][350];delete d[p][350]}
+  for(let [k,v] of Object.entries(o)){
+   if(shift&&v===350&&['kind','k','sample','target'].includes(k))o[k]=600
+   else if(v&&typeof v==='object')visit(v)
+  }
  }
- d.revision11=1
+ if(d.revision11!==2)visit(d)
+ if(shift)for(let p of ['archive','found','owners'])if(d[p]?.[350]!=null){
+  d[p][600]=d[p][350];delete d[p][350]
+ }
+ d.revision11=2
  if(d.bid){d.bid.level??=2;d.lots[d.bid.index].difficulty??=d.bid.level}
 }
 function stamp11(){
- G.revision11=1;G.savedAt=Date.now()
+ G.revision11=2;G.savedAt=Date.now()
  if(G.bid?.state==='view10')G.bid.remaining11=pause11??Math.max(0,G.bid.until-Date.now())
 }
 function level11(l){return [1,2,3,4].includes(l.difficulty)?l.difficulty:2}
